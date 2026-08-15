@@ -1,1 +1,1127 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TRURBEX — Terk Edilmiş Yerler</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        :root {
+            --bg: #0b0e11;
+            --surface: #14181d;
+            --surface2: #1a2027;
+            --surface3: #232a33;
+            --border: #2a323c;
+            --text: #f1f5f9;
+            --text2: #94a3b8;
+            --text3: #64748b;
+            --accent: #f97316;
+            --accent2: #ea580c;
+            --accent-glow: rgba(249, 115, 22, 0.35);
+            --radius: 14px;
+            --radius-sm: 8px;
+            --radius-lg: 20px;
+            --transition: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            --shadow: 0 8px 30px rgba(0,0,0,0.4);
+            --shadow-lg: 0 20px 50px rgba(0,0,0,0.6);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            height: 100vh;
+            overflow: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+        #map { position: fixed; inset: 0; z-index: 1; }
 
+        /* Leaflet overrides */
+        .leaflet-control-zoom {
+            margin-top: 90px !important;
+            margin-right: 20px !important;
+            border: 1px solid var(--border) !important;
+            border-radius: 12px !important;
+            overflow: hidden !important;
+            box-shadow: var(--shadow) !important;
+        }
+        .leaflet-control-zoom a {
+            background: var(--surface) !important;
+            color: var(--text) !important;
+            border: none !important;
+            width: 38px !important;
+            height: 38px !important;
+            line-height: 38px !important;
+            font-size: 16px !important;
+            transition: background 0.2s !important;
+        }
+        .leaflet-control-zoom a:hover { background: var(--surface2) !important; }
+        .leaflet-popup-content-wrapper {
+            background: var(--surface);
+            color: var(--text);
+            border-radius: var(--radius);
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow-lg);
+        }
+        .leaflet-popup-tip { background: var(--surface); }
+        .leaflet-popup-content { margin: 0; width: 320px !important; }
+
+        /* Marker */
+        .marker-pin {
+            width: 38px;
+            height: 38px;
+            border-radius: 50% 50% 50% 0;
+            transform: rotate(-45deg);
+            border: 3px solid #fff;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.5);
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            position: relative;
+        }
+        .marker-pin::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(45deg);
+            width: 8px;
+            height: 8px;
+            background: #fff;
+            border-radius: 50%;
+        }
+        .marker-pin:hover {
+            transform: rotate(-45deg) scale(1.2);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.7);
+            z-index: 1000 !important;
+        }
+        .marker-pin.active {
+            transform: rotate(-45deg) scale(1.3);
+            box-shadow: 0 14px 40px rgba(0,0,0,0.8);
+            z-index: 1000 !important;
+        }
+
+        /* Topbar */
+        .topbar {
+            position: fixed;
+            top: 16px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: rgba(20, 24, 29, 0.9);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 8px 14px;
+            box-shadow: var(--shadow);
+        }
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 800;
+            font-size: 20px;
+            letter-spacing: -0.5px;
+            color: var(--text);
+            user-select: none;
+            cursor: pointer;
+        }
+        .logo-icon {
+            width: 34px;
+            height: 34px;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            color: #fff;
+            box-shadow: 0 4px 12px var(--accent-glow);
+        }
+        .topbar-divider { width: 1px; height: 26px; background: var(--border); }
+        .topbar-actions { display: flex; gap: 6px; }
+        .btn {
+            padding: 8px 14px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: none;
+            background: var(--surface2);
+            color: var(--text);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+        .btn:hover { background: var(--surface3); transform: translateY(-1px); }
+        .btn:active { transform: translateY(0); }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            color: #fff;
+            box-shadow: 0 4px 12px var(--accent-glow);
+        }
+        .btn-primary:hover { box-shadow: 0 8px 20px var(--accent-glow); }
+        .btn-outline { background: transparent; border: 1px solid var(--border); }
+        .btn-outline:hover { background: var(--surface2); }
+
+        /* Sidebar panel */
+        .panel {
+            position: fixed;
+            top: 80px;
+            left: 16px;
+            bottom: 16px;
+            width: 340px;
+            z-index: 900;
+            background: rgba(20, 24, 29, 0.92);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            display: flex;
+            flex-direction: column;
+            box-shadow: var(--shadow-lg);
+            transition: transform 0.35s cubic-bezier(0.4,0,0.2,1), opacity 0.35s;
+            overflow: hidden;
+        }
+        .panel.hidden {
+            transform: translateX(-120%);
+            opacity: 0;
+            pointer-events: none;
+        }
+        .panel-header {
+            padding: 18px 18px 12px;
+            border-bottom: 1px solid var(--border);
+        }
+        .panel-header h2 { font-size: 18px; font-weight: 700; }
+        .panel-header p { font-size: 11px; color: var(--text2); margin-top: 4px; }
+        .search-box {
+            position: relative;
+            margin: 12px 14px;
+        }
+        .search-box input {
+            width: 100%;
+            padding: 10px 14px 10px 36px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text);
+            font-size: 13px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .search-box input:focus { border-color: var(--accent); }
+        .search-icon {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text3);
+            pointer-events: none;
+            font-size: 14px;
+        }
+        .filter-row {
+            display: flex;
+            gap: 6px;
+            padding: 0 14px 12px;
+            flex-wrap: wrap;
+        }
+        .filter-chip {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 500;
+            cursor: pointer;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            color: var(--text2);
+            transition: all 0.2s;
+        }
+        .filter-chip:hover { background: var(--surface2); color: var(--text); }
+        .filter-chip.active {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+            box-shadow: 0 4px 10px var(--accent-glow);
+        }
+        .location-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px;
+        }
+        .location-list::-webkit-scrollbar { width: 4px; }
+        .location-list::-webkit-scrollbar-track { background: transparent; }
+        .location-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+        .loc-item {
+            padding: 14px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.2s;
+            margin-bottom: 4px;
+            border: 1px solid transparent;
+        }
+        .loc-item:hover {
+            background: var(--surface2);
+            transform: translateX(4px);
+        }
+        .loc-item.active {
+            background: rgba(249, 115, 22, 0.08);
+            border-color: rgba(249, 115, 22, 0.25);
+        }
+        .loc-item-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 6px;
+        }
+        .loc-icon {
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            background: rgba(255,255,255,0.05);
+        }
+        .loc-item h3 { font-size: 14px; font-weight: 600; flex: 1; }
+        .loc-item .status {
+            font-size: 9px;
+            padding: 3px 8px;
+            border-radius: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+        .status-pending { background: rgba(245,158,11,0.15); color: #f59e0b; }
+        .status-approved { background: rgba(16,185,129,0.15); color: #10b981; }
+        .status-declined { background: rgba(239,68,68,0.15); color: #ef4444; }
+        .loc-item p { font-size: 11px; color: var(--text2); line-height: 1.4; }
+        .loc-meta {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 8px;
+            font-size: 10px;
+            color: var(--text3);
+            flex-wrap: wrap;
+        }
+        .risk-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 9px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+        .risk-dot { width: 6px; height: 6px; border-radius: 50%; }
+
+        /* Popup */
+        .popup-body { padding: 14px; }
+        .popup-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        .popup-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+        .popup-header h3 { font-size: 15px; font-weight: 600; }
+        .popup-details {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            margin-bottom: 10px;
+        }
+        .detail-item {
+            background: rgba(255,255,255,0.03);
+            border-radius: 8px;
+            padding: 6px 10px;
+            font-size: 10px;
+            color: var(--text2);
+        }
+        .detail-item strong { display: block; color: var(--text); font-size: 11px; margin-bottom: 2px; }
+        .popup-body p { font-size: 12px; color: var(--text2); line-height: 1.5; margin-bottom: 8px; }
+        .popup-actions { display: flex; gap: 8px; }
+        .popup-btn {
+            flex: 1;
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            text-align: center;
+            text-decoration: none;
+            transition: all 0.2s;
+            border: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            cursor: pointer;
+        }
+        .popup-btn-street {
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            color: #fff;
+        }
+        .popup-btn-street:hover { box-shadow: 0 4px 12px var(--accent-glow); }
+
+        /* Context menu */
+        .context-menu {
+            position: fixed;
+            z-index: 3000;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 6px;
+            display: none;
+            min-width: 200px;
+            box-shadow: var(--shadow-lg);
+        }
+        .context-menu.open { display: block; animation: fadeIn 0.15s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        .context-menu-item {
+            padding: 10px 14px;
+            font-size: 13px;
+            cursor: pointer;
+            border-radius: 8px;
+            color: var(--text2);
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .context-menu-item:hover { background: var(--surface2); color: var(--text); }
+
+        /* Modals */
+        .modal {
+            position: fixed;
+            inset: 0;
+            z-index: 2000;
+            background: rgba(0,0,0,0.75);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(8px);
+            padding: 20px;
+        }
+        .modal.open { display: flex; animation: fadeIn 0.2s ease; }
+        .modal-content {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 24px;
+            width: 100%;
+            max-width: 520px;
+            max-height: 85vh;
+            overflow-y: auto;
+            box-shadow: var(--shadow-lg);
+            animation: modalIn 0.3s cubic-bezier(0.4,0,0.2,1);
+        }
+        @keyframes modalIn { from { transform: scale(0.95) translateY(20px); opacity: 0; } to { transform: scale(1) translateY(0); opacity: 1; } }
+        .modal-content h2 { font-size: 20px; font-weight: 700; margin-bottom: 18px; }
+        .modal-label {
+            display: block;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text2);
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .modal-input, .modal-select, .modal-textarea {
+            width: 100%;
+            padding: 10px 14px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text);
+            font-size: 13px;
+            margin-bottom: 12px;
+            outline: none;
+            transition: border-color 0.2s;
+            font-family: inherit;
+        }
+        .modal-input:focus, .modal-select:focus, .modal-textarea:focus { border-color: var(--accent); }
+        .modal-textarea { resize: vertical; min-height: 80px; }
+        .modal-select {
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2364748b' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 12px center;
+            cursor: pointer;
+        }
+        .modal-actions { display: flex; gap: 10px; margin-top: 20px; }
+        .modal-actions .btn { flex: 1; justify-content: center; }
+
+        /* User places list */
+        .user-place-item {
+            padding: 12px;
+            border-radius: 10px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            margin-bottom: 8px;
+        }
+        .user-place-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+        }
+        .user-place-header h4 { font-size: 14px; font-weight: 600; }
+
+        /* Legend */
+        .legend {
+            position: fixed;
+            bottom: 16px;
+            right: 16px;
+            z-index: 800;
+            background: rgba(20, 24, 29, 0.9);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px 14px;
+            font-size: 10px;
+            color: var(--text2);
+            box-shadow: var(--shadow);
+            max-width: 260px;
+        }
+        .legend-title {
+            font-weight: 700;
+            color: var(--text);
+            font-size: 11px;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 4px;
+        }
+        .legend-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            z-index: 5000;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px 20px;
+            box-shadow: var(--shadow-lg);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            transition: transform 0.4s cubic-bezier(0.4,0,0.2,1);
+            pointer-events: none;
+        }
+        .toast.show { transform: translateX(-50%) translateY(0); }
+        .toast-success { border-color: rgba(16,185,129,0.4); }
+        .toast-error { border-color: rgba(239,68,68,0.4); }
+        .toast-info { border-color: rgba(249,115,22,0.4); }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .topbar { top: 8px; left: 8px; right: 8px; transform: none; }
+            .panel {
+                width: 100%;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                top: auto;
+                height: 50vh;
+                border-radius: 16px 16px 0 0;
+                transform: translateY(calc(100% - 56px));
+            }
+            .panel.open { transform: translateY(0); }
+            .panel.hidden { transform: translateY(calc(100% - 56px)); opacity: 1; pointer-events: auto; }
+            .legend { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="map"></div>
+
+<!-- Top Bar -->
+<div class="topbar">
+    <div class="logo" onclick="togglePanel()">
+        <div class="logo-icon">📍</div>
+        <span>TRURBEX</span>
+    </div>
+    <div class="topbar-divider"></div>
+    <div class="topbar-actions">
+        <button class="btn btn-outline" onclick="togglePanel()" title="Panel">☰</button>
+        <button class="btn btn-outline" onclick="openMyPlaces()" title="Eklediklerim">📋</button>
+        <button class="btn btn-primary" id="authBtn" onclick="openAuth()">
+            <span id="authBtnText">Giriş Yap</span>
+        </button>
+    </div>
+</div>
+
+<!-- Sidebar Panel -->
+<div class="panel" id="panel">
+    <div class="panel-header">
+        <h2>Keşfet</h2>
+        <p>Sağ tıkla yer ekle · Giriş yap ve katkıda bulun</p>
+    </div>
+    <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="search" placeholder="Yer veya ilçe ara...">
+    </div>
+    <div class="filter-row" id="filters">
+        <button class="filter-chip active" data-filter="all">Tümü</button>
+        <button class="filter-chip" data-filter="Fabrika">🏭 Fabrika</button>
+        <button class="filter-chip" data-filter="Kültür">🎭 Kültür</button>
+        <button class="filter-chip" data-filter="Askeri">🎖️ Askeri</button>
+        <button class="filter-chip" data-filter="Konaklama">🏨 Konaklama</button>
+        <button class="filter-chip" data-filter="Depo">📦 Depo</button>
+        <button class="filter-chip" data-filter="Doğal">🌿 Doğal</button>
+    </div>
+    <div class="location-list" id="locationList"></div>
+</div>
+
+<!-- Context Menu -->
+<div class="context-menu" id="contextMenu">
+    <div class="context-menu-item" onclick="showAddLocation()">📍 Buraya Yer Ekle</div>
+    <div class="context-menu-item" onclick="copyCoords()">📋 Koordinatları Kopyala</div>
+</div>
+
+<!-- Auth Modal -->
+<div class="modal" id="authModal">
+    <div class="modal-content">
+        <h2>🔐 Giriş Yap</h2>
+        <input type="text" class="modal-input" placeholder="Kullanıcı adı" id="username">
+        <input type="password" class="modal-input" placeholder="Şifre" id="password">
+        <div class="modal-actions">
+            <button class="btn" onclick="closeAuth()">Vazgeç</button>
+            <button class="btn btn-primary" onclick="login()">Giriş</button>
+        </div>
+    </div>
+</div>
+
+<!-- Add Location Modal -->
+<div class="modal" id="addModal">
+    <div class="modal-content">
+        <h2>📍 Yeni Yer Ekle</h2>
+        <label class="modal-label">Yer Adı *</label>
+        <input type="text" class="modal-input" id="locName" placeholder="Örn: Eski Dokuma Fabrikası">
+        <label class="modal-label">İlçe *</label>
+        <input type="text" class="modal-input" id="locDistrict" placeholder="Örn: İzmit">
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <div>
+                <label class="modal-label">Kategori *</label>
+                <select class="modal-select" id="locCategory">
+                    <option value="Fabrika">🏭 Fabrika</option>
+                    <option value="Depo">📦 Depo</option>
+                    <option value="Kültür">🎭 Kültür</option>
+                    <option value="Askeri">🎖️ Askeri</option>
+                    <option value="Konaklama">🏨 Konaklama</option>
+                    <option value="Sağlık">🏥 Sağlık</option>
+                    <option value="Eğitim">🏫 Eğitim</option>
+                    <option value="Ulaşım">🚂 Ulaşım</option>
+                    <option value="Dini">⛪ Dini</option>
+                    <option value="Doğal">🌿 Doğal</option>
+                    <option value="Diğer">📍 Diğer</option>
+                </select>
+            </div>
+            <div>
+                <label class="modal-label">Risk Seviyesi *</label>
+                <select class="modal-select" id="locRisk">
+                    <option value="very_low">🟢 Çok Düşük</option>
+                    <option value="low">🟢 Düşük</option>
+                    <option value="medium">🟡 Orta</option>
+                    <option value="medium_high">🟠 Orta-Yüksek</option>
+                    <option value="high">🔴 Yüksek</option>
+                    <option value="very_high">🔴 Çok Yüksek</option>
+                    <option value="critical">⚫ Kritik</option>
+                </select>
+            </div>
+        </div>
+        <label class="modal-label">Açıklama *</label>
+        <textarea class="modal-textarea" id="locDesc" placeholder="Burayı tanımla..."></textarea>
+        <label class="modal-label">Erişim Durumu</label>
+        <select class="modal-select" id="locAccess">
+            <option value="Kolay erişilebilir">Kolay erişilebilir</option>
+            <option value="Kısmen erişilebilir">Kısmen erişilebilir</option>
+            <option value="Zor erişilebilir">Zor erişilebilir</option>
+            <option value="Çok tehlikeli">Çok tehlikeli</option>
+            <option value="Yasak bölge">Yasak bölge</option>
+        </select>
+        <label class="modal-label">Güvenlik Notu</label>
+        <input type="text" class="modal-input" id="locSafety" placeholder="Örn: Çürük zemin, asbest riski...">
+        <label class="modal-label">Yapı Durumu</label>
+        <select class="modal-select" id="locStructure">
+            <option value="Ayakta">Ayakta</option>
+            <option value="Kısmen çökmüş">Kısmen çökmüş</option>
+            <option value="Harabe">Harabe</option>
+            <option value="Yıkılmış">Yıkılmış</option>
+            <option value="Bilinmiyor">Bilinmiyor</option>
+        </select>
+        <label class="modal-label">İnşa Yılı (tahmini)</label>
+        <input type="number" class="modal-input" id="locYear" placeholder="Örn: 1950">
+        <label class="modal-label">Fotoğraf URL (opsiyonel)</label>
+        <input type="url" class="modal-input" id="locPhoto" placeholder="https://...">
+        <label class="modal-label">Video URL (opsiyonel)</label>
+        <input type="url" class="modal-input" id="locVideo" placeholder="https://...">
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <div>
+                <label class="modal-label">Enlem *</label>
+                <input type="number" class="modal-input" id="locLat" step="any" placeholder="40.1234" readonly>
+            </div>
+            <div>
+                <label class="modal-label">Boylam *</label>
+                <input type="number" class="modal-input" id="locLng" step="any" placeholder="29.1234" readonly>
+            </div>
+        </div>
+        <p style="font-size:10px; color:var(--text3); margin-top:4px;">* Koordinatlar sağ tıkladığınız noktadan otomatik alınır</p>
+        <div class="modal-actions">
+            <button class="btn" onclick="closeAddModal()">Vazgeç</button>
+            <button class="btn btn-primary" onclick="submitLocation()">📤 Gönder</button>
+        </div>
+    </div>
+</div>
+
+<!-- My Places Modal -->
+<div class="modal" id="myPlacesModal">
+    <div class="modal-content">
+        <h2>📋 Eklediklerim</h2>
+        <div id="myPlacesList"></div>
+        <div class="modal-actions">
+            <button class="btn" onclick="closeMyPlaces()">Kapat</button>
+        </div>
+    </div>
+</div>
+
+<!-- Legend -->
+<div class="legend">
+    <div class="legend-title">Risk Seviyeleri</div>
+    <div class="legend-item"><span class="legend-dot" style="background:#22c55e;"></span>Çok Düşük</div>
+    <div class="legend-item"><span class="legend-dot" style="background:#84cc16;"></span>Düşük</div>
+    <div class="legend-item"><span class="legend-dot" style="background:#eab308;"></span>Orta</div>
+    <div class="legend-item"><span class="legend-dot" style="background:#f97316;"></span>Orta-Yüksek</div>
+    <div class="legend-item"><span class="legend-dot" style="background:#ef4444;"></span>Yüksek</div>
+    <div class="legend-item"><span class="legend-dot" style="background:#b91c1c;"></span>Çok Yüksek</div>
+    <div class="legend-item"><span class="legend-dot" style="background:#7f1d1d;"></span>Kritik</div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast">
+    <span id="toastIcon">✅</span>
+    <span id="toastMessage">İşlem başarılı!</span>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+    // Risk configuration
+    const riskConfig = {
+        very_low: { label: 'Çok Düşük', color: '#22c55e', bg: 'rgba(34,197,94,0.15)' },
+        low: { label: 'Düşük', color: '#84cc16', bg: 'rgba(132,204,22,0.15)' },
+        medium: { label: 'Orta', color: '#eab308', bg: 'rgba(234,179,8,0.15)' },
+        medium_high: { label: 'Orta-Yüksek', color: '#f97316', bg: 'rgba(249,115,22,0.15)' },
+        high: { label: 'Yüksek', color: '#ef4444', bg: 'rgba(239,68,68,0.15)' },
+        very_high: { label: 'Çok Yüksek', color: '#b91c1c', bg: 'rgba(185,28,28,0.15)' },
+        critical: { label: 'Kritik', color: '#7f1d1d', bg: 'rgba(127,29,29,0.15)' }
+    };
+    const categoryIcons = {
+        'Fabrika': '🏭', 'Depo': '📦', 'Kültür': '🎭', 'Askeri': '🎖️',
+        'Konaklama': '🏨', 'Sağlık': '🏥', 'Eğitim': '🏫', 'Ulaşım': '🚂',
+        'Dini': '⛪', 'Doğal': '🌿', 'Diğer': '📍'
+    };
+
+    // Discord Webhook (CORS nedeniyle tarayıcıdan doğrudan istek engellenebilir)
+    const DISCORD_WEBHOOK_URL = 'https://discord.com/api/webhooks/1538029871869984768/_hZMOeIW0yw5G06Xm5UyICXRPmXFnNaslgD3n_fihgt0okPDWN7dsYtA_7zMMhBZZoaK';
+
+    // Genişletilmiş lokasyon listesi (Kocaeli ve çevresi)
+    const initialLocations = [
+        // Mevcutlar
+        {id:1, name:"SEKA Kağıt Fabrikası", district:"İzmit", category:"Fabrika", risk:"low", lat:40.7654, lng:29.9408, desc:"Terk edilmiş kağıt fabrikası.", approved:true},
+        {id:2, name:"Liman Deposu", district:"Derince", category:"Depo", risk:"very_high", lat:40.7592, lng:29.8214, desc:"Eski gümrük deposu, yapısal risk.", approved:true},
+        {id:3, name:"Yıldız Sineması", district:"İzmit", category:"Kültür", risk:"very_low", lat:40.7710, lng:29.9200, desc:"Eski sinema binası.", approved:true},
+        {id:4, name:"Askeri Radar Üssü", district:"Kartepe", category:"Askeri", risk:"high", lat:40.6900, lng:30.0800, desc:"Terk edilmiş radar istasyonu.", approved:true},
+        {id:5, name:"Öğrenci Yurdu", district:"Gebze", category:"Konaklama", risk:"medium", lat:40.8027, lng:29.4306, desc:"Boşaltılmış yurt binası.", approved:true},
+        {id:6, name:"Un Değirmeni", district:"Kandıra", category:"Fabrika", risk:"very_low", lat:41.0700, lng:30.1500, desc:"Taş değirmen.", approved:true},
+        {id:7, name:"SEKA Lojmanları", district:"İzmit", category:"Konaklama", risk:"low", lat:40.7580, lng:29.9350, desc:"Eski işçi lojmanları.", approved:true},
+        {id:8, name:"Petrol Ofisi", district:"Körfez", category:"Depo", risk:"critical", lat:40.7350, lng:29.7900, desc:"Terk edilmiş akaryakıt tesisi.", approved:true},
+        {id:9, name:"Tren Garı", district:"İzmit", category:"Kültür", risk:"very_low", lat:40.7680, lng:29.9150, desc:"Kullanılmayan gar binası.", approved:true},
+        {id:10, name:"Tersane Binası", district:"Gölcük", category:"Askeri", risk:"very_high", lat:40.7128, lng:29.8172, desc:"Kapatılmış tersane idari bina.", approved:true},
+        // Yeni eklenenler
+        {id:11, name:"Cennet Koyu Terk Edilmiş Tesis", district:"Başiskele", category:"Doğal", risk:"medium", lat:40.7150, lng:29.9050, desc:"Sahilde terk edilmiş eski bir tesis. Doğal güzellik ve harabe bir arada.", approved:true},
+        {id:12, name:"Eski Çimento Fabrikası", district:"Dilovası", category:"Fabrika", risk:"very_high", lat:40.7800, lng:29.5300, desc:"Terk edilmiş çimento fabrikası. Asbest riski.", approved:true},
+        {id:13, name:"Tarihi Rum Kilisesi", district:"İzmit", category:"Dini", risk:"medium", lat:40.7620, lng:29.9250, desc:"Yıkılmaya yüz tutmuş tarihi kilise.", approved:true},
+        {id:14, name:"Eski Havaalanı Hangarları", district:"Kartepe", category:"Ulaşım", risk:"high", lat:40.7000, lng:30.0100, desc:"Terk edilmiş uçak hangarları ve pist.", approved:true},
+        {id:15, name:"Terk Edilmiş Karakol", district:"Kandıra", category:"Askeri", risk:"very_high", lat:41.0500, lng:30.1000, desc:"Kırsalda terk edilmiş jandarma karakolu.", approved:true},
+        {id:16, name:"Eski Tekel Deposu", district:"İzmit", category:"Depo", risk:"medium", lat:40.7585, lng:29.9280, desc:"Tütün deposu olarak kullanılan bina.", approved:true},
+        {id:17, name:"Terk Edilmiş Kaplıca", district:"Gölcük", category:"Konaklama", risk:"low", lat:40.7200, lng:29.8000, desc:"Eski kaplıca tesisi, doğal sıcak su kaynakları.", approved:true},
+        {id:18, name:"Eski Okul Binası", district:"Gebze", category:"Eğitim", risk:"medium", lat:40.8100, lng:29.4400, desc:"Köy okulu olarak kullanılmış terk edilmiş bina.", approved:true},
+        {id:19, name:"Terk Edilmiş Benzin İstasyonu", district:"Körfez", category:"Ulaşım", risk:"high", lat:40.7300, lng:29.7850, desc:"Eski akaryakıt istasyonu, yer altı tankları var.", approved:true},
+        {id:20, name:"Eski Fındık Fabrikası", district:"Kandıra", category:"Fabrika", risk:"low", lat:41.0600, lng:30.1200, desc:"Terk edilmiş fındık işleme tesisi.", approved:true}
+    ];
+
+    let locations = [...initialLocations];
+    let currentUser = localStorage.getItem('trurbex_user') || null;
+    let rightClickCoords = null;
+    let pendingLocations = JSON.parse(localStorage.getItem('trurbex_pending') || '[]');
+    let declinedLocations = JSON.parse(localStorage.getItem('trurbex_declined') || '[]');
+    let userApproved = JSON.parse(localStorage.getItem('trurbex_user_approved') || '[]');
+    locations = [...locations, ...userApproved];
+
+    // Map
+    const map = L.map('map', { zoomControl: true, minZoom: 8, maxZoom: 19 }).setView([40.8, 29.9], 10);
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        attribution: '© Esri',
+        maxZoom: 19
+    }).addTo(map);
+
+    const markers = {};
+
+    function renderMarkers() {
+        Object.values(markers).forEach(m => m.remove());
+        locations.filter(l => l.approved).forEach(loc => {
+            const risk = riskConfig[loc.risk] || riskConfig.medium;
+            const icon = L.divIcon({
+                className: '',
+                html: `<div class="marker-pin" style="background:${risk.color};" data-id="${loc.id}"></div>`,
+                iconSize: [38, 38],
+                iconAnchor: [19, 34],
+                popupAnchor: [0, -34]
+            });
+            const marker = L.marker([loc.lat, loc.lng], { icon }).addTo(map);
+            marker.bindPopup(createPopup(loc));
+            marker.on('click', () => highlightLocation(loc.id));
+            markers[loc.id] = marker;
+        });
+    }
+
+    function createPopup(loc) {
+        const risk = riskConfig[loc.risk] || riskConfig.medium;
+        const icon = categoryIcons[loc.category] || '📍';
+        return `
+            <div class="popup-body">
+                <div class="popup-header">
+                    <div class="popup-icon" style="background:${risk.bg};">${icon}</div>
+                    <h3>${loc.name}</h3>
+                </div>
+                <div class="popup-details">
+                    <div class="detail-item"><strong>İlçe</strong>${loc.district}</div>
+                    <div class="detail-item"><strong>Kategori</strong>${loc.category}</div>
+                    <div class="detail-item"><strong>Risk</strong>${risk.label}</div>
+                    <div class="detail-item"><strong>Erişim</strong>${loc.access || 'Belirtilmedi'}</div>
+                </div>
+                <p>${loc.desc}</p>
+                ${loc.safety ? `<p style="color:#f59e0b;">⚠️ ${loc.safety}</p>` : ''}
+                <div class="popup-actions">
+                    <a class="popup-btn popup-btn-street" href="https://www.google.com/maps?layer=c&cbll=${loc.lat},${loc.lng}" target="_blank">🗺️ Street View</a>
+                </div>
+            </div>
+        `;
+    }
+
+    function renderList(filter = 'all', search = '') {
+        const list = document.getElementById('locationList');
+        list.innerHTML = '';
+        const filtered = locations.filter(loc => {
+            if (!loc.approved) return false;
+            const matchFilter = filter === 'all' || loc.category === filter;
+            const matchSearch = !search || loc.name.toLowerCase().includes(search.toLowerCase()) || loc.district.toLowerCase().includes(search.toLowerCase());
+            return matchFilter && matchSearch;
+        });
+        filtered.forEach(loc => {
+            const risk = riskConfig[loc.risk] || riskConfig.medium;
+            const icon = categoryIcons[loc.category] || '📍';
+            const item = document.createElement('div');
+            item.className = 'loc-item';
+            item.dataset.id = loc.id;
+            item.innerHTML = `
+                <div class="loc-item-header">
+                    <div class="loc-icon" style="background:${risk.bg};">${icon}</div>
+                    <h3>${loc.name}</h3>
+                </div>
+                <p>${loc.desc}</p>
+                <div class="loc-meta">
+                    <span class="risk-badge" style="background:${risk.bg}; color:${risk.color};">
+                        <span class="risk-dot" style="background:${risk.color};"></span>${risk.label}
+                    </span>
+                    <span>·</span>
+                    <span>${loc.district}</span>
+                    <span>·</span>
+                    <span>${loc.category}</span>
+                </div>
+            `;
+            item.onclick = () => {
+                highlightLocation(loc.id);
+                map.flyTo([loc.lat, loc.lng], 15);
+            };
+            list.appendChild(item);
+        });
+    }
+
+    function highlightLocation(id) {
+        document.querySelectorAll('.loc-item').forEach(el => el.classList.toggle('active', el.dataset.id == id));
+        document.querySelectorAll('.marker-pin').forEach(el => el.classList.toggle('active', el.dataset.id == id));
+    }
+
+    // Filters and search
+    document.getElementById('filters').addEventListener('click', e => {
+        if (e.target.classList.contains('filter-chip')) {
+            document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+            e.target.classList.add('active');
+            renderList(e.target.dataset.filter, document.getElementById('search').value);
+        }
+    });
+    document.getElementById('search').addEventListener('input', e => {
+        const filter = document.querySelector('.filter-chip.active').dataset.filter;
+        renderList(filter, e.target.value);
+    });
+
+    // Panel toggle
+    function togglePanel() {
+        document.getElementById('panel').classList.toggle('hidden');
+        if (window.innerWidth <= 768) document.getElementById('panel').classList.toggle('open');
+    }
+
+    // Context menu
+    map.on('contextmenu', e => {
+        rightClickCoords = e.latlng;
+        const menu = document.getElementById('contextMenu');
+        menu.style.left = Math.min(e.originalEvent.clientX, window.innerWidth - 220) + 'px';
+        menu.style.top = Math.min(e.originalEvent.clientY, window.innerHeight - 100) + 'px';
+        menu.classList.add('open');
+    });
+    document.addEventListener('click', () => document.getElementById('contextMenu').classList.remove('open'));
+
+    function showAddLocation() {
+        document.getElementById('contextMenu').classList.remove('open');
+        if (!currentUser) {
+            openAuth();
+            showToast('⚠️ Yer eklemek için giriş yapmalısınız.', 'error');
+            return;
+        }
+        if (rightClickCoords) {
+            document.getElementById('locLat').value = rightClickCoords.lat.toFixed(6);
+            document.getElementById('locLng').value = rightClickCoords.lng.toFixed(6);
+        }
+        document.getElementById('addModal').classList.add('open');
+    }
+
+    function copyCoords() {
+        if (rightClickCoords) {
+            navigator.clipboard.writeText(`${rightClickCoords.lat.toFixed(6)}, ${rightClickCoords.lng.toFixed(6)}`);
+            document.getElementById('contextMenu').classList.remove('open');
+            showToast('📋 Koordinatlar kopyalandı!', 'success');
+        }
+    }
+
+    // Auth
+    function openAuth() { document.getElementById('authModal').classList.add('open'); }
+    function closeAuth() { document.getElementById('authModal').classList.remove('open'); }
+    function login() {
+        const username = document.getElementById('username').value.trim();
+        const password = document.getElementById('password').value.trim();
+        if (username && password) {
+            currentUser = username;
+            localStorage.setItem('trurbex_user', username);
+            closeAuth();
+            updateUI();
+            showToast(`✅ Hoş geldin, ${username}!`, 'success');
+        } else {
+            showToast('⚠️ Lütfen tüm alanları doldurun.', 'error');
+        }
+    }
+    function updateUI() {
+        if (currentUser) {
+            document.getElementById('authBtnText').textContent = currentUser;
+            document.getElementById('authBtn').classList.remove('btn-primary');
+            document.getElementById('authBtn').classList.add('btn-outline');
+        }
+    }
+
+    // My places
+    function openMyPlaces() {
+        if (!currentUser) { openAuth(); showToast('⚠️ Önce giriş yapmalısınız.', 'error'); return; }
+        const list = document.getElementById('myPlacesList');
+        const allUserPlaces = [...pendingLocations, ...declinedLocations, ...userApproved];
+        if (allUserPlaces.length === 0) {
+            list.innerHTML = '<p style="color:var(--text3);">Henüz yer eklemediniz.</p>';
+        } else {
+            list.innerHTML = allUserPlaces.map(place => {
+                let statusClass = 'status-pending';
+                let statusText = '⏳ Beklemede';
+                if (place.status === 'approved') { statusClass = 'status-approved'; statusText = '✅ Onaylandı'; }
+                else if (place.status === 'declined') { statusClass = 'status-declined'; statusText = '❌ Reddedildi'; }
+                const risk = riskConfig[place.risk] || riskConfig.medium;
+                return `
+                    <div class="user-place-item">
+                        <div class="user-place-header">
+                            <h4>${place.name}</h4>
+                            <span class="loc-item-status ${statusClass}">${statusText}</span>
+                        </div>
+                        <p style="font-size:11px; color:var(--text2);">${place.district} · ${place.category} · ${risk.label}</p>
+                    </div>
+                `;
+            }).join('');
+        }
+        document.getElementById('myPlacesModal').classList.add('open');
+    }
+    function closeMyPlaces() { document.getElementById('myPlacesModal').classList.remove('open'); }
+
+    // Add location
+    function closeAddModal() { document.getElementById('addModal').classList.remove('open'); }
+
+    async function submitLocation() {
+        if (!currentUser) { openAuth(); showToast('⚠️ Giriş yapmalısınız.', 'error'); return; }
+        const name = document.getElementById('locName').value.trim();
+        const district = document.getElementById('locDistrict').value.trim();
+        const category = document.getElementById('locCategory').value;
+        const risk = document.getElementById('locRisk').value;
+        const desc = document.getElementById('locDesc').value.trim();
+        const access = document.getElementById('locAccess').value;
+        const safety = document.getElementById('locSafety').value.trim();
+        const structure = document.getElementById('locStructure').value;
+        const year = document.getElementById('locYear').value.trim();
+        const photo = document.getElementById('locPhoto').value.trim();
+        const video = document.getElementById('locVideo').value.trim();
+        const lat = parseFloat(document.getElementById('locLat').value);
+        const lng = parseFloat(document.getElementById('locLng').value);
+
+        if (!name || !district || !desc || !lat || !lng) {
+            showToast('⚠️ Zorunlu alanları doldurun.', 'error');
+            return;
+        }
+
+        const newPlace = {
+            id: Date.now(),
+            name, district, category, risk, desc, access, safety,
+            structure, year, photo, video,
+            lat, lng,
+            status: 'pending',
+            submittedBy: currentUser,
+            submittedAt: new Date().toISOString()
+        };
+
+        pendingLocations.push(newPlace);
+        localStorage.setItem('trurbex_pending', JSON.stringify(pendingLocations));
+
+        // Discord webhook gönderimi
+        try {
+            await sendToDiscord(newPlace);
+            showToast('📤 Yer önerisi Discord\'a gönderildi! Onay bekliyor.', 'success');
+        } catch (error) {
+            console.error('Discord webhook error:', error);
+            // Alternatif: kopyalama özelliği
+            showToast('⚠️ Discord\'a gönderilemedi (CORS). Bilgileri kopyalayabilirsiniz.', 'error');
+            // Bilgileri kopyalamak için otomatik kopyalama
+            const text = formatForDiscord(newPlace);
+            navigator.clipboard.writeText(text).then(() => {
+                showToast('📋 Discord mesajı panoya kopyalandı!', 'info');
+            });
+        }
+
+        closeAddModal();
+        // Form temizle
+        ['locName','locDistrict','locDesc','locSafety','locYear','locPhoto','locVideo'].forEach(id => document.getElementById(id).value = '');
+    }
+
+    function formatForDiscord(place) {
+        const risk = riskConfig[place.risk] || riskConfig.medium;
+        const icon = categoryIcons[place.category] || '📍';
+        return `📥 **Yeni Yer Önerisi: ${place.name}**\n` +
+               `**Kategori:** ${icon} ${place.category}\n` +
+               `**Risk:** ${risk.label}\n` +
+               `**İlçe:** ${place.district}\n` +
+               `**Erişim:** ${place.access || 'Belirtilmedi'}\n` +
+               `**Yapı Durumu:** ${place.structure || 'Belirtilmedi'}\n` +
+               `**İnşa Yılı:** ${place.year || 'Belirtilmedi'}\n` +
+               `**Koordinatlar:** ${place.lat.toFixed(6)}, ${place.lng.toFixed(6)}\n` +
+               `**Açıklama:** ${place.desc}\n` +
+               `**Güvenlik:** ${place.safety || 'Belirtilmedi'}\n` +
+               `**Fotoğraf:** ${place.photo || 'Yok'}\n` +
+               `**Video:** ${place.video || 'Yok'}\n` +
+               `**Öneren:** ${currentUser}\n` +
+               `**Tarih:** ${new Date().toLocaleString('tr-TR')}`;
+    }
+
+    async function sendToDiscord(place) {
+        const risk = riskConfig[place.risk] || riskConfig.medium;
+        const icon = categoryIcons[place.category] || '📍';
+        const embed = {
+            title: `📍 Yeni Yer Önerisi: ${place.name}`,
+            description: place.desc,
+            color: parseInt(risk.color.replace('#',''), 16),
+            fields: [
+                { name: 'Kategori', value: `${icon} ${place.category}`, inline: true },
+                { name: 'Risk', value: risk.label, inline: true },
+                { name: 'İlçe', value: place.district, inline: true },
+                { name: 'Erişim', value: place.access || 'Belirtilmedi', inline: true },
+                { name: 'Yapı Durumu', value: place.structure || 'Belirtilmedi', inline: true },
+                { name: 'İnşa Yılı', value: place.year || 'Belirtilmedi', inline: true },
+                { name: 'Koordinatlar', value: `${place.lat.toFixed(6)}, ${place.lng.toFixed(6)}`, inline: false },
+                { name: 'Güvenlik Notu', value: place.safety || 'Belirtilmedi', inline: false },
+                { name: 'Öneren', value: currentUser, inline: true },
+                { name: 'Tarih', value: new Date().toLocaleString('tr-TR'), inline: true }
+            ],
+            footer: { text: 'TRURBEX - Yer Önerisi' }
+        };
+        if (place.photo) embed.image = { url: place.photo };
+
+        const payload = {
+            content: `📥 Yeni yer önerisi: **${place.name}** (${currentUser} tarafından)`,
+            embeds: [embed]
+        };
+
+        const response = await fetch(DISCORD_WEBHOOK_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    }
+
+    // Toast
+    function showToast(message, type = 'info') {
+        const toast = document.getElementById('toast');
+        document.getElementById('toastIcon').textContent = type === 'success' ? '✅' : type === 'error' ? '⚠️' : 'ℹ️';
+        document.getElementById('toastMessage').textContent = message;
+        toast.className = `toast toast-${type}`;
+        toast.classList.add('show');
+        clearTimeout(toast._timeout);
+        toast._timeout = setTimeout(() => toast.classList.remove('show'), 4000);
+    }
+
+    // Modal backdrop kapatma
+    document.querySelectorAll('.modal').forEach(modal => {
+        modal.addEventListener('click', e => { if (e.target === modal) modal.classList.remove('open'); });
+    });
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') {
+            document.querySelectorAll('.modal.open').forEach(m => m.classList.remove('open'));
+            document.getElementById('contextMenu').classList.remove('open');
+        }
+    });
+
+    // Init
+    renderMarkers();
+    renderList();
+    updateUI();
+</script>
+</body>
+</html>
