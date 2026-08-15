@@ -2,218 +2,253 @@
 <html lang="tr">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TRURBEX — Terk Edilmiş Yerler</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>TRURBEX — Keşfet</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <style>
         :root {
-            --bg: #0b0e11;
-            --surface: #14181d;
-            --surface2: #1a2027;
-            --surface3: #232a33;
-            --border: #2a323c;
-            --text: #f1f5f9;
-            --text2: #94a3b8;
-            --text3: #64748b;
-            --accent: #f97316;
-            --accent2: #ea580c;
-            --accent-glow: rgba(249, 115, 22, 0.35);
-            --radius: 14px;
-            --radius-sm: 8px;
+            --bg: #000000;
+            --surface: #1c1c1e;
+            --surface2: #2c2c2e;
+            --surface3: #3a3a3c;
+            --border: #38383a;
+            --text: #ffffff;
+            --text2: #aeaeb2;
+            --text3: #636366;
+            --accent: #0a84ff;
+            --accent-hover: #409cff;
+            --red: #ff453a;
+            --green: #30d158;
+            --orange: #ff9f0a;
+            --yellow: #ffd60a;
+            --purple: #bf5af2;
+            --teal: #64d2ff;
+            --pink: #ff375f;
+            --radius: 12px;
             --radius-lg: 20px;
-            --transition: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-            --shadow: 0 8px 30px rgba(0,0,0,0.4);
-            --shadow-lg: 0 20px 50px rgba(0,0,0,0.6);
+            --radius-sm: 8px;
+            --transition: 0.2s cubic-bezier(0.25, 0.1, 0.25, 1);
+            --shadow: 0 8px 30px rgba(0,0,0,0.5);
+            --shadow-lg: 0 20px 50px rgba(0,0,0,0.7);
         }
-        * { margin: 0; padding: 0; box-sizing: border-box; }
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
         body {
-            font-family: 'Inter', sans-serif;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
             background: var(--bg);
             color: var(--text);
             height: 100vh;
             overflow: hidden;
             -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
         }
         #map { position: fixed; inset: 0; z-index: 1; }
 
         /* Leaflet overrides */
         .leaflet-control-zoom {
-            margin-top: 90px !important;
-            margin-right: 20px !important;
-            border: 1px solid var(--border) !important;
+            margin-top: 100px !important;
+            margin-right: 16px !important;
+            border: none !important;
             border-radius: 12px !important;
             overflow: hidden !important;
             box-shadow: var(--shadow) !important;
         }
         .leaflet-control-zoom a {
-            background: var(--surface) !important;
+            background: rgba(28,28,30,0.9) !important;
             color: var(--text) !important;
             border: none !important;
-            width: 38px !important;
-            height: 38px !important;
-            line-height: 38px !important;
-            font-size: 16px !important;
+            width: 40px !important;
+            height: 40px !important;
+            line-height: 40px !important;
+            font-size: 18px !important;
+            backdrop-filter: blur(20px);
             transition: background 0.2s !important;
         }
-        .leaflet-control-zoom a:hover { background: var(--surface2) !important; }
+        .leaflet-control-zoom a:hover { background: rgba(44,44,46,0.9) !important; }
         .leaflet-popup-content-wrapper {
             background: var(--surface);
             color: var(--text);
             border-radius: var(--radius);
-            border: 1px solid var(--border);
             box-shadow: var(--shadow-lg);
+            border: 1px solid var(--border);
         }
         .leaflet-popup-tip { background: var(--surface); }
-        .leaflet-popup-content { margin: 0; width: 320px !important; }
+        .leaflet-popup-content { margin: 0; width: 300px !important; }
 
-        /* Marker */
+        /* Marker pin */
         .marker-pin {
-            width: 38px;
-            height: 38px;
+            width: 36px;
+            height: 36px;
             border-radius: 50% 50% 50% 0;
             transform: rotate(-45deg);
-            border: 3px solid #fff;
-            box-shadow: 0 6px 20px rgba(0,0,0,0.5);
+            border: 2.5px solid #fff;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.6);
             cursor: pointer;
             transition: transform 0.2s ease, box-shadow 0.2s ease;
             position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
         .marker-pin::after {
             content: '';
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%) rotate(45deg);
-            width: 8px;
-            height: 8px;
+            width: 10px;
+            height: 10px;
             background: #fff;
             border-radius: 50%;
+            transform: rotate(45deg);
         }
-        .marker-pin:hover {
-            transform: rotate(-45deg) scale(1.2);
-            box-shadow: 0 10px 30px rgba(0,0,0,0.7);
-            z-index: 1000 !important;
-        }
-        .marker-pin.active {
-            transform: rotate(-45deg) scale(1.3);
-            box-shadow: 0 14px 40px rgba(0,0,0,0.8);
-            z-index: 1000 !important;
-        }
+        .marker-pin:hover { transform: rotate(-45deg) scale(1.2); z-index: 1000 !important; }
+        .marker-pin.active { transform: rotate(-45deg) scale(1.3); z-index: 1000 !important; }
 
-        /* Topbar */
+        /* Top bar */
         .topbar {
             position: fixed;
-            top: 16px;
-            left: 50%;
-            transform: translateX(-50%);
+            top: 0;
+            left: 0;
+            right: 0;
             z-index: 1000;
             display: flex;
             align-items: center;
-            gap: 12px;
-            background: rgba(20, 24, 29, 0.9);
+            justify-content: space-between;
+            padding: 12px 16px;
+            background: rgba(0,0,0,0.7);
             backdrop-filter: blur(20px);
-            border: 1px solid var(--border);
-            border-radius: 16px;
-            padding: 8px 14px;
-            box-shadow: var(--shadow);
+            -webkit-backdrop-filter: blur(20px);
+            border-bottom: 0.5px solid var(--border);
         }
         .logo {
             display: flex;
             align-items: center;
             gap: 8px;
-            font-weight: 800;
+            font-weight: 700;
             font-size: 20px;
             letter-spacing: -0.5px;
-            color: var(--text);
-            user-select: none;
             cursor: pointer;
+            user-select: none;
         }
         .logo-icon {
-            width: 34px;
-            height: 34px;
-            background: linear-gradient(135deg, var(--accent), var(--accent2));
-            border-radius: 10px;
+            width: 30px;
+            height: 30px;
+            background: linear-gradient(135deg, var(--accent), #0a5dc2);
+            border-radius: 8px;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 16px;
+            font-size: 14px;
             color: #fff;
-            box-shadow: 0 4px 12px var(--accent-glow);
         }
-        .topbar-divider { width: 1px; height: 26px; background: var(--border); }
-        .topbar-actions { display: flex; gap: 6px; }
-        .btn {
-            padding: 8px 14px;
-            border-radius: 10px;
-            font-size: 13px;
+        .topbar-actions {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        .icon-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--surface);
+            border: none;
+            color: var(--text);
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .icon-btn:hover { background: var(--surface2); }
+        .avatar-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--surface2);
+            border: none;
+            color: var(--text);
             font-weight: 600;
             cursor: pointer;
-            transition: all 0.2s ease;
-            border: none;
-            background: var(--surface2);
-            color: var(--text);
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            white-space: nowrap;
+            overflow: hidden;
+            transition: all 0.2s;
         }
-        .btn:hover { background: var(--surface3); transform: translateY(-1px); }
-        .btn:active { transform: translateY(0); }
-        .btn-primary {
-            background: linear-gradient(135deg, var(--accent), var(--accent2));
+        .avatar-btn img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .avatar-btn:hover { background: var(--surface3); }
+        .login-btn {
+            padding: 8px 16px;
+            border-radius: 20px;
+            background: var(--accent);
             color: #fff;
-            box-shadow: 0 4px 12px var(--accent-glow);
+            border: none;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
         }
-        .btn-primary:hover { box-shadow: 0 8px 20px var(--accent-glow); }
-        .btn-outline { background: transparent; border: 1px solid var(--border); }
-        .btn-outline:hover { background: var(--surface2); }
+        .login-btn:hover { background: var(--accent-hover); }
 
-        /* Sidebar panel */
+        /* Panel */
         .panel {
             position: fixed;
-            top: 80px;
-            left: 16px;
-            bottom: 16px;
+            top: 76px;
+            left: 10px;
+            bottom: 10px;
             width: 340px;
             z-index: 900;
-            background: rgba(20, 24, 29, 0.92);
-            backdrop-filter: blur(20px);
-            border: 1px solid var(--border);
+            background: rgba(28,28,30,0.95);
+            backdrop-filter: blur(30px);
+            -webkit-backdrop-filter: blur(30px);
             border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-lg);
             display: flex;
             flex-direction: column;
-            box-shadow: var(--shadow-lg);
-            transition: transform 0.35s cubic-bezier(0.4,0,0.2,1), opacity 0.35s;
             overflow: hidden;
+            transition: transform 0.35s cubic-bezier(0.25, 0.1, 0.25, 1), opacity 0.3s;
         }
         .panel.hidden {
-            transform: translateX(-120%);
+            transform: translateX(-110%);
             opacity: 0;
             pointer-events: none;
         }
         .panel-header {
-            padding: 18px 18px 12px;
-            border-bottom: 1px solid var(--border);
+            padding: 16px;
+            border-bottom: 0.5px solid var(--border);
         }
-        .panel-header h2 { font-size: 18px; font-weight: 700; }
-        .panel-header p { font-size: 11px; color: var(--text2); margin-top: 4px; }
+        .panel-title {
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+        }
+        .panel-subtitle {
+            font-size: 12px;
+            color: var(--text2);
+            margin-top: 4px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
         .search-box {
+            margin: 12px 12px 8px;
             position: relative;
-            margin: 12px 14px;
         }
         .search-box input {
             width: 100%;
-            padding: 10px 14px 10px 36px;
+            padding: 10px 16px 10px 36px;
             background: var(--bg);
             border: 1px solid var(--border);
             border-radius: 10px;
             color: var(--text);
-            font-size: 13px;
+            font-size: 14px;
             outline: none;
             transition: border-color 0.2s;
         }
         .search-box input:focus { border-color: var(--accent); }
+        .search-box input::placeholder { color: var(--text3); }
         .search-icon {
             position: absolute;
             left: 12px;
@@ -221,146 +256,170 @@
             transform: translateY(-50%);
             color: var(--text3);
             pointer-events: none;
-            font-size: 14px;
         }
-        .filter-row {
+        .filter-scroll {
             display: flex;
             gap: 6px;
-            padding: 0 14px 12px;
-            flex-wrap: wrap;
+            padding: 8px 12px;
+            overflow-x: auto;
+            flex-shrink: 0;
         }
+        .filter-scroll::-webkit-scrollbar { display: none; }
         .filter-chip {
-            padding: 6px 12px;
+            padding: 6px 14px;
             border-radius: 20px;
-            font-size: 11px;
+            font-size: 12px;
             font-weight: 500;
             cursor: pointer;
             background: var(--bg);
             border: 1px solid var(--border);
             color: var(--text2);
+            white-space: nowrap;
             transition: all 0.2s;
         }
-        .filter-chip:hover { background: var(--surface2); color: var(--text); }
+        .filter-chip:hover { background: var(--surface2); }
         .filter-chip.active {
             background: var(--accent);
             border-color: var(--accent);
             color: #fff;
-            box-shadow: 0 4px 10px var(--accent-glow);
         }
         .location-list {
             flex: 1;
             overflow-y: auto;
-            padding: 8px;
+            padding: 4px 8px 8px;
         }
         .location-list::-webkit-scrollbar { width: 4px; }
-        .location-list::-webkit-scrollbar-track { background: transparent; }
         .location-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
 
         .loc-item {
-            padding: 14px;
+            padding: 12px;
             border-radius: 12px;
             cursor: pointer;
-            transition: background 0.2s, transform 0.2s;
+            transition: background 0.15s;
             margin-bottom: 4px;
-            border: 1px solid transparent;
+            position: relative;
+            background: transparent;
         }
-        .loc-item:hover {
-            background: var(--surface2);
-            transform: translateX(4px);
-        }
-        .loc-item.active {
-            background: rgba(249, 115, 22, 0.08);
-            border-color: rgba(249, 115, 22, 0.25);
-        }
+        .loc-item:hover { background: var(--surface2); }
+        .loc-item.active { background: rgba(10, 132, 255, 0.12); }
         .loc-item-header {
             display: flex;
             align-items: center;
             gap: 10px;
-            margin-bottom: 6px;
+            margin-bottom: 4px;
         }
-        .loc-icon {
-            width: 30px;
-            height: 30px;
+        .loc-item-icon {
+            width: 32px;
+            height: 32px;
             border-radius: 8px;
             display: flex;
             align-items: center;
             justify-content: center;
             font-size: 16px;
-            background: rgba(255,255,255,0.05);
+            background: var(--bg);
         }
-        .loc-item h3 { font-size: 14px; font-weight: 600; flex: 1; }
-        .loc-item .status {
-            font-size: 9px;
-            padding: 3px 8px;
-            border-radius: 10px;
+        .loc-item-info {
+            flex: 1;
+            min-width: 0;
+        }
+        .loc-item-name {
+            font-size: 14px;
             font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
-        .status-pending { background: rgba(245,158,11,0.15); color: #f59e0b; }
-        .status-approved { background: rgba(16,185,129,0.15); color: #10b981; }
-        .status-declined { background: rgba(239,68,68,0.15); color: #ef4444; }
-        .loc-item p { font-size: 11px; color: var(--text2); line-height: 1.4; }
-        .loc-meta {
+        .loc-item-desc {
+            font-size: 11px;
+            color: var(--text2);
+            line-height: 1.3;
+            margin-top: 2px;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .loc-item-meta {
             display: flex;
             align-items: center;
             gap: 6px;
-            margin-top: 8px;
+            margin-top: 6px;
             font-size: 10px;
             color: var(--text3);
-            flex-wrap: wrap;
         }
-        .risk-badge {
+        .risk-indicator {
             display: inline-flex;
             align-items: center;
-            gap: 4px;
-            padding: 2px 8px;
+            gap: 3px;
+            padding: 2px 6px;
             border-radius: 10px;
             font-size: 9px;
             font-weight: 600;
             text-transform: uppercase;
-            letter-spacing: 0.4px;
+            letter-spacing: 0.3px;
         }
-        .risk-dot { width: 6px; height: 6px; border-radius: 50%; }
+        .favorite-btn {
+            background: none;
+            border: none;
+            color: var(--text3);
+            cursor: pointer;
+            font-size: 16px;
+            padding: 4px;
+            transition: color 0.2s, transform 0.1s;
+        }
+        .favorite-btn:hover { color: var(--red); transform: scale(1.1); }
+        .favorite-btn.active { color: var(--red); }
 
         /* Popup */
         .popup-body { padding: 14px; }
         .popup-header {
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 8px;
             margin-bottom: 10px;
         }
         .popup-icon {
-            width: 34px;
-            height: 34px;
+            width: 32px;
+            height: 32px;
             border-radius: 8px;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 18px;
+            font-size: 16px;
+            background: var(--surface2);
         }
-        .popup-header h3 { font-size: 15px; font-weight: 600; }
+        .popup-title {
+            font-size: 16px;
+            font-weight: 600;
+            flex: 1;
+        }
         .popup-details {
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 6px;
             margin-bottom: 10px;
         }
-        .detail-item {
-            background: rgba(255,255,255,0.03);
+        .popup-detail {
+            background: var(--surface2);
             border-radius: 8px;
-            padding: 6px 10px;
-            font-size: 10px;
+            padding: 8px;
+            font-size: 11px;
             color: var(--text2);
         }
-        .detail-item strong { display: block; color: var(--text); font-size: 11px; margin-bottom: 2px; }
-        .popup-body p { font-size: 12px; color: var(--text2); line-height: 1.5; margin-bottom: 8px; }
-        .popup-actions { display: flex; gap: 8px; }
+        .popup-detail strong {
+            display: block;
+            color: var(--text);
+            font-size: 12px;
+            margin-bottom: 2px;
+        }
+        .popup-actions {
+            display: flex;
+            gap: 8px;
+        }
         .popup-btn {
             flex: 1;
             padding: 10px;
-            border-radius: 8px;
+            border-radius: 10px;
             font-size: 12px;
             font-weight: 600;
             text-align: center;
@@ -372,12 +431,14 @@
             justify-content: center;
             gap: 6px;
             cursor: pointer;
+            background: var(--surface2);
+            color: var(--text);
         }
-        .popup-btn-street {
-            background: linear-gradient(135deg, var(--accent), var(--accent2));
+        .popup-btn-primary {
+            background: var(--accent);
             color: #fff;
         }
-        .popup-btn-street:hover { box-shadow: 0 4px 12px var(--accent-glow); }
+        .popup-btn-primary:hover { background: var(--accent-hover); }
 
         /* Context menu */
         .context-menu {
@@ -385,176 +446,299 @@
             z-index: 3000;
             background: var(--surface);
             border: 1px solid var(--border);
-            border-radius: 12px;
+            border-radius: 14px;
             padding: 6px;
             display: none;
             min-width: 200px;
             box-shadow: var(--shadow-lg);
+            animation: fadeIn 0.15s ease;
         }
-        .context-menu.open { display: block; animation: fadeIn 0.15s ease; }
+        .context-menu.open { display: block; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
         .context-menu-item {
             padding: 10px 14px;
-            font-size: 13px;
+            font-size: 14px;
             cursor: pointer;
-            border-radius: 8px;
+            border-radius: 10px;
             color: var(--text2);
-            transition: all 0.2s;
+            transition: background 0.2s;
             display: flex;
             align-items: center;
             gap: 8px;
         }
         .context-menu-item:hover { background: var(--surface2); color: var(--text); }
 
-        /* Modals */
-        .modal {
+        /* iOS Style Sheet Modals */
+        .sheet-overlay {
             position: fixed;
             inset: 0;
             z-index: 2000;
-            background: rgba(0,0,0,0.75);
+            background: rgba(0,0,0,0.5);
             display: none;
-            align-items: center;
+            align-items: flex-end;
             justify-content: center;
-            backdrop-filter: blur(8px);
-            padding: 20px;
+            backdrop-filter: blur(10px);
         }
-        .modal.open { display: flex; animation: fadeIn 0.2s ease; }
-        .modal-content {
+        .sheet-overlay.open { display: flex; animation: overlayFade 0.3s ease; }
+        @keyframes overlayFade { from { opacity: 0; } to { opacity: 1; } }
+        .sheet {
             background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: var(--radius-lg);
-            padding: 24px;
+            border-radius: 20px 20px 0 0;
             width: 100%;
-            max-width: 520px;
-            max-height: 85vh;
+            max-width: 600px;
+            max-height: 90vh;
             overflow-y: auto;
-            box-shadow: var(--shadow-lg);
-            animation: modalIn 0.3s cubic-bezier(0.4,0,0.2,1);
+            padding: 20px 20px 30px;
+            box-shadow: 0 -10px 40px rgba(0,0,0,0.5);
+            animation: sheetUp 0.35s cubic-bezier(0.25, 0.1, 0.25, 1);
+            margin: 0 auto;
         }
-        @keyframes modalIn { from { transform: scale(0.95) translateY(20px); opacity: 0; } to { transform: scale(1) translateY(0); opacity: 1; } }
-        .modal-content h2 { font-size: 20px; font-weight: 700; margin-bottom: 18px; }
-        .modal-label {
+        @keyframes sheetUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+        .sheet-grabber {
+            width: 36px;
+            height: 5px;
+            background: var(--border);
+            border-radius: 3px;
+            margin: 0 auto 16px;
+        }
+        .sheet-title {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 16px;
+            text-align: center;
+        }
+        .sheet-close {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            background: var(--surface2);
+            border: none;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            color: var(--text);
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        /* Step form */
+        .step-progress {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 24px;
+        }
+        .step-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--border);
+            transition: background 0.3s;
+        }
+        .step-dot.active {
+            background: var(--accent);
+            transform: scale(1.2);
+        }
+        .step-dot.completed {
+            background: var(--accent);
+        }
+        .step-content {
+            display: none;
+            animation: stepFade 0.3s ease;
+        }
+        .step-content.active {
             display: block;
-            font-size: 11px;
+        }
+        @keyframes stepFade { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+        .form-group {
+            margin-bottom: 16px;
+        }
+        .form-label {
+            display: block;
+            font-size: 13px;
             font-weight: 600;
             color: var(--text2);
             margin-bottom: 6px;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
         }
-        .modal-input, .modal-select, .modal-textarea {
+        .form-input, .form-select, .form-textarea {
             width: 100%;
-            padding: 10px 14px;
+            padding: 12px 14px;
             background: var(--bg);
             border: 1px solid var(--border);
             border-radius: 10px;
             color: var(--text);
-            font-size: 13px;
-            margin-bottom: 12px;
+            font-size: 16px;
             outline: none;
-            transition: border-color 0.2s;
+            transition: border-color 0.2s, box-shadow 0.2s;
             font-family: inherit;
         }
-        .modal-input:focus, .modal-select:focus, .modal-textarea:focus { border-color: var(--accent); }
-        .modal-textarea { resize: vertical; min-height: 80px; }
-        .modal-select {
+        .form-input:focus, .form-select:focus, .form-textarea:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(10,132,255,0.2);
+        }
+        .form-textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+        .form-select {
             appearance: none;
-            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2364748b' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23636366' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
             background-repeat: no-repeat;
             background-position: right 12px center;
-            cursor: pointer;
         }
-        .modal-actions { display: flex; gap: 10px; margin-top: 20px; }
-        .modal-actions .btn { flex: 1; justify-content: center; }
-
-        /* User places list */
-        .user-place-item {
-            padding: 12px;
-            border-radius: 10px;
-            background: var(--bg);
-            border: 1px solid var(--border);
-            margin-bottom: 8px;
-        }
-        .user-place-header {
+        .form-actions {
             display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 6px;
+            gap: 10px;
+            margin-top: 20px;
         }
-        .user-place-header h4 { font-size: 14px; font-weight: 600; }
+        .form-actions .btn {
+            flex: 1;
+            padding: 14px;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+        .btn-secondary {
+            background: var(--surface2);
+            color: var(--text);
+        }
+        .btn-secondary:hover { background: var(--surface3); }
+        .btn-primary {
+            background: var(--accent);
+            color: #fff;
+        }
+        .btn-primary:hover { background: var(--accent-hover); }
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Profile sheet */
+        .profile-header {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+        .profile-avatar {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background: var(--surface2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            font-weight: 600;
+            overflow: hidden;
+            cursor: pointer;
+            position: relative;
+        }
+        .profile-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .profile-avatar .edit-overlay {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(0,0,0,0.6);
+            font-size: 10px;
+            padding: 4px 0;
+            text-align: center;
+        }
+        .profile-info {
+            flex: 1;
+        }
+        .profile-name {
+            font-size: 20px;
+            font-weight: 700;
+        }
+        .profile-email {
+            font-size: 13px;
+            color: var(--text2);
+        }
 
         /* Legend */
         .legend {
             position: fixed;
-            bottom: 16px;
-            right: 16px;
+            bottom: 10px;
+            right: 10px;
             z-index: 800;
-            background: rgba(20, 24, 29, 0.9);
+            background: rgba(28,28,30,0.9);
             backdrop-filter: blur(20px);
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            padding: 12px 14px;
+            border-radius: 14px;
+            padding: 12px;
             font-size: 10px;
             color: var(--text2);
             box-shadow: var(--shadow);
-            max-width: 260px;
+            max-width: 220px;
         }
         .legend-title {
             font-weight: 700;
             color: var(--text);
             font-size: 11px;
-            margin-bottom: 8px;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
+            margin-bottom: 6px;
         }
         .legend-item {
             display: flex;
             align-items: center;
             gap: 6px;
-            margin-bottom: 4px;
+            margin-bottom: 3px;
         }
-        .legend-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+        .legend-dot { width: 7px; height: 7px; border-radius: 50%; }
 
         /* Toast */
         .toast {
             position: fixed;
-            bottom: 20px;
+            top: 80px;
             left: 50%;
-            transform: translateX(-50%) translateY(100px);
+            transform: translateX(-50%) translateY(-20px);
             z-index: 5000;
             background: var(--surface);
             border: 1px solid var(--border);
             border-radius: 12px;
             padding: 12px 20px;
-            box-shadow: var(--shadow-lg);
+            box-shadow: var(--shadow);
             display: flex;
             align-items: center;
             gap: 8px;
-            font-size: 13px;
-            transition: transform 0.4s cubic-bezier(0.4,0,0.2,1);
+            font-size: 14px;
+            opacity: 0;
+            transition: all 0.3s;
             pointer-events: none;
         }
-        .toast.show { transform: translateX(-50%) translateY(0); }
-        .toast-success { border-color: rgba(16,185,129,0.4); }
-        .toast-error { border-color: rgba(239,68,68,0.4); }
-        .toast-info { border-color: rgba(249,115,22,0.4); }
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
 
         /* Responsive */
         @media (max-width: 768px) {
-            .topbar { top: 8px; left: 8px; right: 8px; transform: none; }
+            .topbar { padding: 8px 12px; }
             .panel {
-                width: 100%;
+                top: auto;
+                bottom: 0;
                 left: 0;
                 right: 0;
-                bottom: 0;
-                top: auto;
+                width: 100%;
                 height: 50vh;
-                border-radius: 16px 16px 0 0;
-                transform: translateY(calc(100% - 56px));
+                border-radius: 20px 20px 0 0;
+                transform: translateY(calc(100% - 60px));
             }
             .panel.open { transform: translateY(0); }
-            .panel.hidden { transform: translateY(calc(100% - 56px)); opacity: 1; pointer-events: auto; }
+            .panel.hidden { transform: translateY(calc(100% - 60px)); opacity: 1; pointer-events: auto; }
             .legend { display: none; }
+            .sheet { max-width: 100%; }
         }
     </style>
 </head>
@@ -568,27 +752,26 @@
         <div class="logo-icon">📍</div>
         <span>TRURBEX</span>
     </div>
-    <div class="topbar-divider"></div>
     <div class="topbar-actions">
-        <button class="btn btn-outline" onclick="togglePanel()" title="Panel">☰</button>
-        <button class="btn btn-outline" onclick="openMyPlaces()" title="Eklediklerim">📋</button>
-        <button class="btn btn-primary" id="authBtn" onclick="openAuth()">
-            <span id="authBtnText">Giriş Yap</span>
-        </button>
+        <button class="icon-btn" onclick="togglePanel()" title="Panel">☰</button>
+        <button class="icon-btn" onclick="openFavorites()" title="Favoriler">❤️</button>
+        <div id="userArea">
+            <button class="login-btn" id="loginBtn" onclick="openAuth()">Giriş</button>
+        </div>
     </div>
 </div>
 
-<!-- Sidebar Panel -->
+<!-- Panel -->
 <div class="panel" id="panel">
     <div class="panel-header">
-        <h2>Keşfet</h2>
-        <p>Sağ tıkla yer ekle · Giriş yap ve katkıda bulun</p>
+        <div class="panel-title">Keşfet</div>
+        <div class="panel-subtitle">📍 Sağ tıkla yer ekle · ❤️ Favorilere kaydet</div>
     </div>
     <div class="search-box">
         <span class="search-icon">🔍</span>
         <input type="text" id="search" placeholder="Yer veya ilçe ara...">
     </div>
-    <div class="filter-row" id="filters">
+    <div class="filter-scroll" id="filters">
         <button class="filter-chip active" data-filter="all">Tümü</button>
         <button class="filter-chip" data-filter="Fabrika">🏭 Fabrika</button>
         <button class="filter-chip" data-filter="Kültür">🎭 Kültür</button>
@@ -596,6 +779,10 @@
         <button class="filter-chip" data-filter="Konaklama">🏨 Konaklama</button>
         <button class="filter-chip" data-filter="Depo">📦 Depo</button>
         <button class="filter-chip" data-filter="Doğal">🌿 Doğal</button>
+        <button class="filter-chip" data-filter="Eğitim">🏫 Eğitim</button>
+        <button class="filter-chip" data-filter="Sağlık">🏥 Sağlık</button>
+        <button class="filter-chip" data-filter="Ulaşım">🚂 Ulaşım</button>
+        <button class="filter-chip" data-filter="Dini">⛪ Dini</button>
     </div>
     <div class="location-list" id="locationList"></div>
 </div>
@@ -606,108 +793,202 @@
     <div class="context-menu-item" onclick="copyCoords()">📋 Koordinatları Kopyala</div>
 </div>
 
-<!-- Auth Modal -->
-<div class="modal" id="authModal">
-    <div class="modal-content">
-        <h2>🔐 Giriş Yap</h2>
-        <input type="text" class="modal-input" placeholder="Kullanıcı adı" id="username">
-        <input type="password" class="modal-input" placeholder="Şifre" id="password">
-        <div class="modal-actions">
-            <button class="btn" onclick="closeAuth()">Vazgeç</button>
+<!-- Auth Sheet -->
+<div class="sheet-overlay" id="authSheet">
+    <div class="sheet" style="position:relative;">
+        <div class="sheet-grabber"></div>
+        <button class="sheet-close" onclick="closeAuth()">✕</button>
+        <h2 class="sheet-title">Giriş Yap</h2>
+        <div class="form-group">
+            <label class="form-label">Kullanıcı Adı</label>
+            <input type="text" class="form-input" id="username" placeholder="Adınız">
+        </div>
+        <div class="form-group">
+            <label class="form-label">Şifre</label>
+            <input type="password" class="form-input" id="password" placeholder="••••••">
+        </div>
+        <div class="form-actions">
+            <button class="btn btn-secondary" onclick="closeAuth()">Vazgeç</button>
             <button class="btn btn-primary" onclick="login()">Giriş</button>
         </div>
     </div>
 </div>
 
-<!-- Add Location Modal -->
-<div class="modal" id="addModal">
-    <div class="modal-content">
-        <h2>📍 Yeni Yer Ekle</h2>
-        <label class="modal-label">Yer Adı *</label>
-        <input type="text" class="modal-input" id="locName" placeholder="Örn: Eski Dokuma Fabrikası">
-        <label class="modal-label">İlçe *</label>
-        <input type="text" class="modal-input" id="locDistrict" placeholder="Örn: İzmit">
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-            <div>
-                <label class="modal-label">Kategori *</label>
-                <select class="modal-select" id="locCategory">
-                    <option value="Fabrika">🏭 Fabrika</option>
-                    <option value="Depo">📦 Depo</option>
-                    <option value="Kültür">🎭 Kültür</option>
-                    <option value="Askeri">🎖️ Askeri</option>
-                    <option value="Konaklama">🏨 Konaklama</option>
-                    <option value="Sağlık">🏥 Sağlık</option>
-                    <option value="Eğitim">🏫 Eğitim</option>
-                    <option value="Ulaşım">🚂 Ulaşım</option>
-                    <option value="Dini">⛪ Dini</option>
-                    <option value="Doğal">🌿 Doğal</option>
-                    <option value="Diğer">📍 Diğer</option>
-                </select>
-            </div>
-            <div>
-                <label class="modal-label">Risk Seviyesi *</label>
-                <select class="modal-select" id="locRisk">
-                    <option value="very_low">🟢 Çok Düşük</option>
-                    <option value="low">🟢 Düşük</option>
-                    <option value="medium">🟡 Orta</option>
-                    <option value="medium_high">🟠 Orta-Yüksek</option>
-                    <option value="high">🔴 Yüksek</option>
-                    <option value="very_high">🔴 Çok Yüksek</option>
-                    <option value="critical">⚫ Kritik</option>
-                </select>
-            </div>
+<!-- Add Location Step Sheet -->
+<div class="sheet-overlay" id="addSheet">
+    <div class="sheet" style="position:relative;">
+        <div class="sheet-grabber"></div>
+        <button class="sheet-close" onclick="closeAddModal()">✕</button>
+        <h2 class="sheet-title">Yeni Yer Ekle</h2>
+        <div class="step-progress" id="stepProgress">
+            <span class="step-dot active"></span>
+            <span class="step-dot"></span>
+            <span class="step-dot"></span>
+            <span class="step-dot"></span>
+            <span class="step-dot"></span>
+            <span class="step-dot"></span>
         </div>
-        <label class="modal-label">Açıklama *</label>
-        <textarea class="modal-textarea" id="locDesc" placeholder="Burayı tanımla..."></textarea>
-        <label class="modal-label">Erişim Durumu</label>
-        <select class="modal-select" id="locAccess">
-            <option value="Kolay erişilebilir">Kolay erişilebilir</option>
-            <option value="Kısmen erişilebilir">Kısmen erişilebilir</option>
-            <option value="Zor erişilebilir">Zor erişilebilir</option>
-            <option value="Çok tehlikeli">Çok tehlikeli</option>
-            <option value="Yasak bölge">Yasak bölge</option>
-        </select>
-        <label class="modal-label">Güvenlik Notu</label>
-        <input type="text" class="modal-input" id="locSafety" placeholder="Örn: Çürük zemin, asbest riski...">
-        <label class="modal-label">Yapı Durumu</label>
-        <select class="modal-select" id="locStructure">
-            <option value="Ayakta">Ayakta</option>
-            <option value="Kısmen çökmüş">Kısmen çökmüş</option>
-            <option value="Harabe">Harabe</option>
-            <option value="Yıkılmış">Yıkılmış</option>
-            <option value="Bilinmiyor">Bilinmiyor</option>
-        </select>
-        <label class="modal-label">İnşa Yılı (tahmini)</label>
-        <input type="number" class="modal-input" id="locYear" placeholder="Örn: 1950">
-        <label class="modal-label">Fotoğraf URL (opsiyonel)</label>
-        <input type="url" class="modal-input" id="locPhoto" placeholder="https://...">
-        <label class="modal-label">Video URL (opsiyonel)</label>
-        <input type="url" class="modal-input" id="locVideo" placeholder="https://...">
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-            <div>
-                <label class="modal-label">Enlem *</label>
-                <input type="number" class="modal-input" id="locLat" step="any" placeholder="40.1234" readonly>
+        <div id="stepContents">
+            <!-- Step 1 -->
+            <div class="step-content active" data-step="1">
+                <div class="form-group">
+                    <label class="form-label">Yer Adı *</label>
+                    <input type="text" class="form-input" id="locName" placeholder="Örn: Eski Dokuma Fabrikası">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">İlçe *</label>
+                    <input type="text" class="form-input" id="locDistrict" placeholder="Örn: İzmit">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Kategori *</label>
+                    <select class="form-select" id="locCategory">
+                        <option value="Fabrika">🏭 Fabrika</option>
+                        <option value="Depo">📦 Depo</option>
+                        <option value="Kültür">🎭 Kültür</option>
+                        <option value="Askeri">🎖️ Askeri</option>
+                        <option value="Konaklama">🏨 Konaklama</option>
+                        <option value="Sağlık">🏥 Sağlık</option>
+                        <option value="Eğitim">🏫 Eğitim</option>
+                        <option value="Ulaşım">🚂 Ulaşım</option>
+                        <option value="Dini">⛪ Dini</option>
+                        <option value="Doğal">🌿 Doğal</option>
+                        <option value="Diğer">📍 Diğer</option>
+                    </select>
+                </div>
+                <div class="form-actions">
+                    <button class="btn btn-primary" onclick="nextStep(1)">İleri →</button>
+                </div>
             </div>
-            <div>
-                <label class="modal-label">Boylam *</label>
-                <input type="number" class="modal-input" id="locLng" step="any" placeholder="29.1234" readonly>
+            <!-- Step 2 -->
+            <div class="step-content" data-step="2">
+                <div class="form-group">
+                    <label class="form-label">Risk Seviyesi *</label>
+                    <select class="form-select" id="locRisk">
+                        <option value="very_low">🟢 Çok Düşük</option>
+                        <option value="low">🟢 Düşük</option>
+                        <option value="medium">🟡 Orta</option>
+                        <option value="medium_high">🟠 Orta-Yüksek</option>
+                        <option value="high">🔴 Yüksek</option>
+                        <option value="very_high">🔴 Çok Yüksek</option>
+                        <option value="critical">⚫ Kritik</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Erişim Durumu</label>
+                    <select class="form-select" id="locAccess">
+                        <option value="Kolay erişilebilir">Kolay erişilebilir</option>
+                        <option value="Kısmen erişilebilir">Kısmen erişilebilir</option>
+                        <option value="Zor erişilebilir">Zor erişilebilir</option>
+                        <option value="Çok tehlikeli">Çok tehlikeli</option>
+                        <option value="Yasak bölge">Yasak bölge</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Yapı Durumu</label>
+                    <select class="form-select" id="locStructure">
+                        <option value="Ayakta">Ayakta</option>
+                        <option value="Kısmen çökmüş">Kısmen çökmüş</option>
+                        <option value="Harabe">Harabe</option>
+                        <option value="Yıkılmış">Yıkılmış</option>
+                        <option value="Bilinmiyor">Bilinmiyor</option>
+                    </select>
+                </div>
+                <div class="form-actions">
+                    <button class="btn btn-secondary" onclick="prevStep(2)">← Geri</button>
+                    <button class="btn btn-primary" onclick="nextStep(2)">İleri →</button>
+                </div>
             </div>
-        </div>
-        <p style="font-size:10px; color:var(--text3); margin-top:4px;">* Koordinatlar sağ tıkladığınız noktadan otomatik alınır</p>
-        <div class="modal-actions">
-            <button class="btn" onclick="closeAddModal()">Vazgeç</button>
-            <button class="btn btn-primary" onclick="submitLocation()">📤 Gönder</button>
+            <!-- Step 3 -->
+            <div class="step-content" data-step="3">
+                <div class="form-group">
+                    <label class="form-label">Açıklama *</label>
+                    <textarea class="form-textarea" id="locDesc" placeholder="Burayı tanımla..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Güvenlik Notu</label>
+                    <input type="text" class="form-input" id="locSafety" placeholder="Örn: Çürük zemin, asbest riski...">
+                </div>
+                <div class="form-actions">
+                    <button class="btn btn-secondary" onclick="prevStep(3)">← Geri</button>
+                    <button class="btn btn-primary" onclick="nextStep(3)">İleri →</button>
+                </div>
+            </div>
+            <!-- Step 4 -->
+            <div class="step-content" data-step="4">
+                <div class="form-group">
+                    <label class="form-label">İnşa Yılı (tahmini)</label>
+                    <input type="number" class="form-input" id="locYear" placeholder="Örn: 1950">
+                </div>
+                <div class="form-actions">
+                    <button class="btn btn-secondary" onclick="prevStep(4)">← Geri</button>
+                    <button class="btn btn-primary" onclick="nextStep(4)">İleri →</button>
+                </div>
+            </div>
+            <!-- Step 5 -->
+            <div class="step-content" data-step="5">
+                <div class="form-group">
+                    <label class="form-label">Fotoğraf URL (opsiyonel)</label>
+                    <input type="url" class="form-input" id="locPhoto" placeholder="https://...">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Video URL (opsiyonel)</label>
+                    <input type="url" class="form-input" id="locVideo" placeholder="https://...">
+                </div>
+                <div class="form-actions">
+                    <button class="btn btn-secondary" onclick="prevStep(5)">← Geri</button>
+                    <button class="btn btn-primary" onclick="nextStep(5)">İleri →</button>
+                </div>
+            </div>
+            <!-- Step 6 -->
+            <div class="step-content" data-step="6">
+                <p style="font-size:14px; color:var(--text2); margin-bottom:16px;">Bilgileri gözden geçirin ve onaylayın.</p>
+                <div id="summary"></div>
+                <div class="form-actions">
+                    <button class="btn btn-secondary" onclick="prevStep(6)">← Geri</button>
+                    <button class="btn btn-primary" onclick="submitLocation()">📤 Gönder</button>
+                </div>
+            </div>
         </div>
     </div>
 </div>
 
-<!-- My Places Modal -->
-<div class="modal" id="myPlacesModal">
-    <div class="modal-content">
-        <h2>📋 Eklediklerim</h2>
-        <div id="myPlacesList"></div>
-        <div class="modal-actions">
-            <button class="btn" onclick="closeMyPlaces()">Kapat</button>
+<!-- Favorites Sheet -->
+<div class="sheet-overlay" id="favoritesSheet">
+    <div class="sheet" style="position:relative;">
+        <div class="sheet-grabber"></div>
+        <button class="sheet-close" onclick="closeFavorites()">✕</button>
+        <h2 class="sheet-title">❤️ Favorilerim</h2>
+        <div id="favoritesList"></div>
+        <div class="form-actions">
+            <button class="btn btn-secondary" onclick="closeFavorites()">Kapat</button>
+        </div>
+    </div>
+</div>
+
+<!-- Profile Sheet -->
+<div class="sheet-overlay" id="profileSheet">
+    <div class="sheet" style="position:relative;">
+        <div class="sheet-grabber"></div>
+        <button class="sheet-close" onclick="closeProfile()">✕</button>
+        <h2 class="sheet-title">Profil</h2>
+        <div class="profile-header">
+            <div class="profile-avatar" onclick="document.getElementById('avatarInput').click()">
+                <img id="avatarPreview" src="" style="display:none;">
+                <span id="avatarFallback">👤</span>
+                <div class="edit-overlay">Değiştir</div>
+            </div>
+            <div class="profile-info">
+                <div class="profile-name" id="profileName">Kullanıcı</div>
+                <div class="profile-email" id="profileEmail"></div>
+            </div>
+        </div>
+        <input type="file" id="avatarInput" accept="image/*" style="display:none;" onchange="handleAvatarUpload(event)">
+        <div class="form-group">
+            <label class="form-label">Kullanıcı Adı</label>
+            <input type="text" class="form-input" id="profileUsername" placeholder="Adınız">
+        </div>
+        <div class="form-actions">
+            <button class="btn btn-primary" onclick="saveProfile()">Kaydet</button>
         </div>
     </div>
 </div>
@@ -715,12 +996,12 @@
 <!-- Legend -->
 <div class="legend">
     <div class="legend-title">Risk Seviyeleri</div>
-    <div class="legend-item"><span class="legend-dot" style="background:#22c55e;"></span>Çok Düşük</div>
-    <div class="legend-item"><span class="legend-dot" style="background:#84cc16;"></span>Düşük</div>
-    <div class="legend-item"><span class="legend-dot" style="background:#eab308;"></span>Orta</div>
-    <div class="legend-item"><span class="legend-dot" style="background:#f97316;"></span>Orta-Yüksek</div>
-    <div class="legend-item"><span class="legend-dot" style="background:#ef4444;"></span>Yüksek</div>
-    <div class="legend-item"><span class="legend-dot" style="background:#b91c1c;"></span>Çok Yüksek</div>
+    <div class="legend-item"><span class="legend-dot" style="background:#30d158;"></span>Çok Düşük</div>
+    <div class="legend-item"><span class="legend-dot" style="background:#a8e10c;"></span>Düşük</div>
+    <div class="legend-item"><span class="legend-dot" style="background:#ffd60a;"></span>Orta</div>
+    <div class="legend-item"><span class="legend-dot" style="background:#ff9f0a;"></span>Orta-Yüksek</div>
+    <div class="legend-item"><span class="legend-dot" style="background:#ff453a;"></span>Yüksek</div>
+    <div class="legend-item"><span class="legend-dot" style="background:#c41e3a;"></span>Çok Yüksek</div>
     <div class="legend-item"><span class="legend-dot" style="background:#7f1d1d;"></span>Kritik</div>
 </div>
 
@@ -732,14 +1013,14 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-    // Risk configuration
+    // Risk config
     const riskConfig = {
-        very_low: { label: 'Çok Düşük', color: '#22c55e', bg: 'rgba(34,197,94,0.15)' },
-        low: { label: 'Düşük', color: '#84cc16', bg: 'rgba(132,204,22,0.15)' },
-        medium: { label: 'Orta', color: '#eab308', bg: 'rgba(234,179,8,0.15)' },
-        medium_high: { label: 'Orta-Yüksek', color: '#f97316', bg: 'rgba(249,115,22,0.15)' },
-        high: { label: 'Yüksek', color: '#ef4444', bg: 'rgba(239,68,68,0.15)' },
-        very_high: { label: 'Çok Yüksek', color: '#b91c1c', bg: 'rgba(185,28,28,0.15)' },
+        very_low: { label: 'Çok Düşük', color: '#30d158', bg: 'rgba(48,209,88,0.15)' },
+        low: { label: 'Düşük', color: '#a8e10c', bg: 'rgba(168,225,12,0.15)' },
+        medium: { label: 'Orta', color: '#ffd60a', bg: 'rgba(255,214,10,0.15)' },
+        medium_high: { label: 'Orta-Yüksek', color: '#ff9f0a', bg: 'rgba(255,159,10,0.15)' },
+        high: { label: 'Yüksek', color: '#ff453a', bg: 'rgba(255,69,58,0.15)' },
+        very_high: { label: 'Çok Yüksek', color: '#c41e3a', bg: 'rgba(196,30,58,0.15)' },
         critical: { label: 'Kritik', color: '#7f1d1d', bg: 'rgba(127,29,29,0.15)' }
     };
     const categoryIcons = {
@@ -747,13 +1028,10 @@
         'Konaklama': '🏨', 'Sağlık': '🏥', 'Eğitim': '🏫', 'Ulaşım': '🚂',
         'Dini': '⛪', 'Doğal': '🌿', 'Diğer': '📍'
     };
+    const DISCORD_WEBHOOK = 'https://discord.com/api/webhooks/1538029871869984768/_hZMOeIW0yw5G06Xm5UyICXRPmXFnNaslgD3n_fihgt0okPDWN7dsYtA_7zMMhBZZoaK';
 
-    // Discord Webhook (CORS nedeniyle tarayıcıdan doğrudan istek engellenebilir)
-    const DISCORD_WEBHOOK_URL = 'https://discord.com/api/webhooks/1538029871869984768/_hZMOeIW0yw5G06Xm5UyICXRPmXFnNaslgD3n_fihgt0okPDWN7dsYtA_7zMMhBZZoaK';
-
-    // Genişletilmiş lokasyon listesi (Kocaeli ve çevresi)
+    // Initial locations
     const initialLocations = [
-        // Mevcutlar
         {id:1, name:"SEKA Kağıt Fabrikası", district:"İzmit", category:"Fabrika", risk:"low", lat:40.7654, lng:29.9408, desc:"Terk edilmiş kağıt fabrikası.", approved:true},
         {id:2, name:"Liman Deposu", district:"Derince", category:"Depo", risk:"very_high", lat:40.7592, lng:29.8214, desc:"Eski gümrük deposu, yapısal risk.", approved:true},
         {id:3, name:"Yıldız Sineması", district:"İzmit", category:"Kültür", risk:"very_low", lat:40.7710, lng:29.9200, desc:"Eski sinema binası.", approved:true},
@@ -764,25 +1042,26 @@
         {id:8, name:"Petrol Ofisi", district:"Körfez", category:"Depo", risk:"critical", lat:40.7350, lng:29.7900, desc:"Terk edilmiş akaryakıt tesisi.", approved:true},
         {id:9, name:"Tren Garı", district:"İzmit", category:"Kültür", risk:"very_low", lat:40.7680, lng:29.9150, desc:"Kullanılmayan gar binası.", approved:true},
         {id:10, name:"Tersane Binası", district:"Gölcük", category:"Askeri", risk:"very_high", lat:40.7128, lng:29.8172, desc:"Kapatılmış tersane idari bina.", approved:true},
-        // Yeni eklenenler
-        {id:11, name:"Cennet Koyu Terk Edilmiş Tesis", district:"Başiskele", category:"Doğal", risk:"medium", lat:40.7150, lng:29.9050, desc:"Sahilde terk edilmiş eski bir tesis. Doğal güzellik ve harabe bir arada.", approved:true},
-        {id:12, name:"Eski Çimento Fabrikası", district:"Dilovası", category:"Fabrika", risk:"very_high", lat:40.7800, lng:29.5300, desc:"Terk edilmiş çimento fabrikası. Asbest riski.", approved:true},
+        {id:11, name:"Cennet Koyu Terk Edilmiş Tesis", district:"Başiskele", category:"Doğal", risk:"medium", lat:40.7150, lng:29.9050, desc:"Sahilde terk edilmiş eski bir tesis.", approved:true},
+        {id:12, name:"Eski Çimento Fabrikası", district:"Dilovası", category:"Fabrika", risk:"very_high", lat:40.7800, lng:29.5300, desc:"Terk edilmiş çimento fabrikası.", approved:true},
         {id:13, name:"Tarihi Rum Kilisesi", district:"İzmit", category:"Dini", risk:"medium", lat:40.7620, lng:29.9250, desc:"Yıkılmaya yüz tutmuş tarihi kilise.", approved:true},
-        {id:14, name:"Eski Havaalanı Hangarları", district:"Kartepe", category:"Ulaşım", risk:"high", lat:40.7000, lng:30.0100, desc:"Terk edilmiş uçak hangarları ve pist.", approved:true},
-        {id:15, name:"Terk Edilmiş Karakol", district:"Kandıra", category:"Askeri", risk:"very_high", lat:41.0500, lng:30.1000, desc:"Kırsalda terk edilmiş jandarma karakolu.", approved:true},
+        {id:14, name:"Eski Havaalanı Hangarları", district:"Kartepe", category:"Ulaşım", risk:"high", lat:40.7000, lng:30.0100, desc:"Terk edilmiş uçak hangarları.", approved:true},
+        {id:15, name:"Terk Edilmiş Karakol", district:"Kandıra", category:"Askeri", risk:"very_high", lat:41.0500, lng:30.1000, desc:"Kırsalda terk edilmiş karakol.", approved:true},
         {id:16, name:"Eski Tekel Deposu", district:"İzmit", category:"Depo", risk:"medium", lat:40.7585, lng:29.9280, desc:"Tütün deposu olarak kullanılan bina.", approved:true},
-        {id:17, name:"Terk Edilmiş Kaplıca", district:"Gölcük", category:"Konaklama", risk:"low", lat:40.7200, lng:29.8000, desc:"Eski kaplıca tesisi, doğal sıcak su kaynakları.", approved:true},
-        {id:18, name:"Eski Okul Binası", district:"Gebze", category:"Eğitim", risk:"medium", lat:40.8100, lng:29.4400, desc:"Köy okulu olarak kullanılmış terk edilmiş bina.", approved:true},
-        {id:19, name:"Terk Edilmiş Benzin İstasyonu", district:"Körfez", category:"Ulaşım", risk:"high", lat:40.7300, lng:29.7850, desc:"Eski akaryakıt istasyonu, yer altı tankları var.", approved:true},
+        {id:17, name:"Terk Edilmiş Kaplıca", district:"Gölcük", category:"Konaklama", risk:"low", lat:40.7200, lng:29.8000, desc:"Eski kaplıca tesisi.", approved:true},
+        {id:18, name:"Eski Okul Binası", district:"Gebze", category:"Eğitim", risk:"medium", lat:40.8100, lng:29.4400, desc:"Köy okulu olarak kullanılmış bina.", approved:true},
+        {id:19, name:"Terk Edilmiş Benzin İstasyonu", district:"Körfez", category:"Ulaşım", risk:"high", lat:40.7300, lng:29.7850, desc:"Eski akaryakıt istasyonu.", approved:true},
         {id:20, name:"Eski Fındık Fabrikası", district:"Kandıra", category:"Fabrika", risk:"low", lat:41.0600, lng:30.1200, desc:"Terk edilmiş fındık işleme tesisi.", approved:true}
     ];
 
     let locations = [...initialLocations];
     let currentUser = localStorage.getItem('trurbex_user') || null;
+    let userAvatar = localStorage.getItem('trurbex_avatar') || null;
     let rightClickCoords = null;
     let pendingLocations = JSON.parse(localStorage.getItem('trurbex_pending') || '[]');
     let declinedLocations = JSON.parse(localStorage.getItem('trurbex_declined') || '[]');
     let userApproved = JSON.parse(localStorage.getItem('trurbex_user_approved') || '[]');
+    let favorites = JSON.parse(localStorage.getItem('trurbex_favorites') || '[]');
     locations = [...locations, ...userApproved];
 
     // Map
@@ -801,9 +1080,9 @@
             const icon = L.divIcon({
                 className: '',
                 html: `<div class="marker-pin" style="background:${risk.color};" data-id="${loc.id}"></div>`,
-                iconSize: [38, 38],
-                iconAnchor: [19, 34],
-                popupAnchor: [0, -34]
+                iconSize: [36, 36],
+                iconAnchor: [18, 32],
+                popupAnchor: [0, -32]
             });
             const marker = L.marker([loc.lat, loc.lng], { icon }).addTo(map);
             marker.bindPopup(createPopup(loc));
@@ -815,22 +1094,23 @@
     function createPopup(loc) {
         const risk = riskConfig[loc.risk] || riskConfig.medium;
         const icon = categoryIcons[loc.category] || '📍';
+        const isFav = favorites.includes(loc.id);
         return `
             <div class="popup-body">
                 <div class="popup-header">
-                    <div class="popup-icon" style="background:${risk.bg};">${icon}</div>
-                    <h3>${loc.name}</h3>
+                    <div class="popup-icon">${icon}</div>
+                    <div class="popup-title">${loc.name}</div>
+                    <button class="favorite-btn ${isFav ? 'active' : ''}" onclick="toggleFavorite(${loc.id})">${isFav ? '❤️' : '🤍'}</button>
                 </div>
                 <div class="popup-details">
-                    <div class="detail-item"><strong>İlçe</strong>${loc.district}</div>
-                    <div class="detail-item"><strong>Kategori</strong>${loc.category}</div>
-                    <div class="detail-item"><strong>Risk</strong>${risk.label}</div>
-                    <div class="detail-item"><strong>Erişim</strong>${loc.access || 'Belirtilmedi'}</div>
+                    <div class="popup-detail"><strong>İlçe</strong>${loc.district}</div>
+                    <div class="popup-detail"><strong>Kategori</strong>${loc.category}</div>
+                    <div class="popup-detail"><strong>Risk</strong>${risk.label}</div>
+                    <div class="popup-detail"><strong>Erişim</strong>${loc.access || 'Belirtilmedi'}</div>
                 </div>
-                <p>${loc.desc}</p>
-                ${loc.safety ? `<p style="color:#f59e0b;">⚠️ ${loc.safety}</p>` : ''}
+                <p style="font-size:12px;color:var(--text2);margin-bottom:8px;">${loc.desc}</p>
                 <div class="popup-actions">
-                    <a class="popup-btn popup-btn-street" href="https://www.google.com/maps?layer=c&cbll=${loc.lat},${loc.lng}" target="_blank">🗺️ Street View</a>
+                    <a class="popup-btn popup-btn-primary" href="https://www.google.com/maps?layer=c&cbll=${loc.lat},${loc.lng}" target="_blank">🗺️ Street View</a>
                 </div>
             </div>
         `;
@@ -845,32 +1125,37 @@
             const matchSearch = !search || loc.name.toLowerCase().includes(search.toLowerCase()) || loc.district.toLowerCase().includes(search.toLowerCase());
             return matchFilter && matchSearch;
         });
+        if (filtered.length === 0) {
+            list.innerHTML = '<div style="text-align:center;padding:40px 20px;color:var(--text3);">Sonuç bulunamadı</div>';
+        }
         filtered.forEach(loc => {
             const risk = riskConfig[loc.risk] || riskConfig.medium;
             const icon = categoryIcons[loc.category] || '📍';
+            const isFav = favorites.includes(loc.id);
             const item = document.createElement('div');
             item.className = 'loc-item';
             item.dataset.id = loc.id;
             item.innerHTML = `
                 <div class="loc-item-header">
-                    <div class="loc-icon" style="background:${risk.bg};">${icon}</div>
-                    <h3>${loc.name}</h3>
+                    <div class="loc-item-icon">${icon}</div>
+                    <div class="loc-item-info">
+                        <div class="loc-item-name">${loc.name}</div>
+                        <div class="loc-item-desc">${loc.desc}</div>
+                    </div>
+                    <button class="favorite-btn ${isFav ? 'active' : ''}" onclick="toggleFavorite(${loc.id}); event.stopPropagation();">${isFav ? '❤️' : '🤍'}</button>
                 </div>
-                <p>${loc.desc}</p>
-                <div class="loc-meta">
-                    <span class="risk-badge" style="background:${risk.bg}; color:${risk.color};">
-                        <span class="risk-dot" style="background:${risk.color};"></span>${risk.label}
-                    </span>
+                <div class="loc-item-meta">
+                    <span class="risk-indicator" style="background:${risk.bg};color:${risk.color};">${risk.label}</span>
                     <span>·</span>
                     <span>${loc.district}</span>
                     <span>·</span>
                     <span>${loc.category}</span>
                 </div>
             `;
-            item.onclick = () => {
+            item.addEventListener('click', () => {
                 highlightLocation(loc.id);
                 map.flyTo([loc.lat, loc.lng], 15);
-            };
+            });
             list.appendChild(item);
         });
     }
@@ -880,7 +1165,49 @@
         document.querySelectorAll('.marker-pin').forEach(el => el.classList.toggle('active', el.dataset.id == id));
     }
 
-    // Filters and search
+    function toggleFavorite(id) {
+        const index = favorites.indexOf(id);
+        if (index > -1) {
+            favorites.splice(index, 1);
+            showToast('🤍 Favorilerden çıkarıldı', 'info');
+        } else {
+            favorites.push(id);
+            showToast('❤️ Favorilere eklendi', 'success');
+        }
+        localStorage.setItem('trurbex_favorites', JSON.stringify(favorites));
+        renderList(document.querySelector('.filter-chip.active').dataset.filter, document.getElementById('search').value);
+        // re-render popup if open
+        const loc = locations.find(l => l.id === id);
+        if (loc) {
+            const marker = markers[id];
+            if (marker) marker.setPopupContent(createPopup(loc));
+        }
+    }
+
+    function openFavorites() {
+        const list = document.getElementById('favoritesList');
+        const favs = locations.filter(l => l.approved && favorites.includes(l.id));
+        if (favs.length === 0) {
+            list.innerHTML = '<p style="text-align:center;color:var(--text3);padding:20px;">Henüz favori eklemediniz.</p>';
+        } else {
+            list.innerHTML = favs.map(loc => {
+                const risk = riskConfig[loc.risk] || riskConfig.medium;
+                return `<div class="loc-item" onclick="closeFavorites(); map.flyTo([${loc.lat},${loc.lng}],15); highlightLocation(${loc.id});">
+                    <div class="loc-item-header">
+                        <div class="loc-item-icon">${categoryIcons[loc.category]||'📍'}</div>
+                        <div class="loc-item-info">
+                            <div class="loc-item-name">${loc.name}</div>
+                            <div class="loc-item-desc">${loc.district} · ${risk.label}</div>
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+        document.getElementById('favoritesSheet').classList.add('open');
+    }
+    function closeFavorites() { document.getElementById('favoritesSheet').classList.remove('open'); }
+
+    // Filters & Search
     document.getElementById('filters').addEventListener('click', e => {
         if (e.target.classList.contains('filter-chip')) {
             document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
@@ -913,27 +1240,30 @@
         document.getElementById('contextMenu').classList.remove('open');
         if (!currentUser) {
             openAuth();
-            showToast('⚠️ Yer eklemek için giriş yapmalısınız.', 'error');
+            showToast('⚠️ Yer eklemek için giriş yapın', 'error');
             return;
         }
         if (rightClickCoords) {
             document.getElementById('locLat').value = rightClickCoords.lat.toFixed(6);
             document.getElementById('locLng').value = rightClickCoords.lng.toFixed(6);
         }
-        document.getElementById('addModal').classList.add('open');
+        // Reset steps
+        currentStep = 1;
+        updateSteps();
+        document.getElementById('addSheet').classList.add('open');
     }
 
     function copyCoords() {
         if (rightClickCoords) {
             navigator.clipboard.writeText(`${rightClickCoords.lat.toFixed(6)}, ${rightClickCoords.lng.toFixed(6)}`);
             document.getElementById('contextMenu').classList.remove('open');
-            showToast('📋 Koordinatlar kopyalandı!', 'success');
+            showToast('📋 Koordinatlar kopyalandı', 'success');
         }
     }
 
     // Auth
-    function openAuth() { document.getElementById('authModal').classList.add('open'); }
-    function closeAuth() { document.getElementById('authModal').classList.remove('open'); }
+    function openAuth() { document.getElementById('authSheet').classList.add('open'); }
+    function closeAuth() { document.getElementById('authSheet').classList.remove('open'); }
     function login() {
         const username = document.getElementById('username').value.trim();
         const password = document.getElementById('password').value.trim();
@@ -944,51 +1274,120 @@
             updateUI();
             showToast(`✅ Hoş geldin, ${username}!`, 'success');
         } else {
-            showToast('⚠️ Lütfen tüm alanları doldurun.', 'error');
+            showToast('⚠️ Lütfen tüm alanları doldurun', 'error');
         }
     }
+
     function updateUI() {
+        const userArea = document.getElementById('userArea');
         if (currentUser) {
-            document.getElementById('authBtnText').textContent = currentUser;
-            document.getElementById('authBtn').classList.remove('btn-primary');
-            document.getElementById('authBtn').classList.add('btn-outline');
-        }
-    }
-
-    // My places
-    function openMyPlaces() {
-        if (!currentUser) { openAuth(); showToast('⚠️ Önce giriş yapmalısınız.', 'error'); return; }
-        const list = document.getElementById('myPlacesList');
-        const allUserPlaces = [...pendingLocations, ...declinedLocations, ...userApproved];
-        if (allUserPlaces.length === 0) {
-            list.innerHTML = '<p style="color:var(--text3);">Henüz yer eklemediniz.</p>';
+            const initial = currentUser.charAt(0).toUpperCase();
+            userArea.innerHTML = `
+                <button class="avatar-btn" onclick="openProfile()" title="Profil">
+                    ${userAvatar ? `<img src="${userAvatar}">` : initial}
+                </button>
+            `;
         } else {
-            list.innerHTML = allUserPlaces.map(place => {
-                let statusClass = 'status-pending';
-                let statusText = '⏳ Beklemede';
-                if (place.status === 'approved') { statusClass = 'status-approved'; statusText = '✅ Onaylandı'; }
-                else if (place.status === 'declined') { statusClass = 'status-declined'; statusText = '❌ Reddedildi'; }
-                const risk = riskConfig[place.risk] || riskConfig.medium;
-                return `
-                    <div class="user-place-item">
-                        <div class="user-place-header">
-                            <h4>${place.name}</h4>
-                            <span class="loc-item-status ${statusClass}">${statusText}</span>
-                        </div>
-                        <p style="font-size:11px; color:var(--text2);">${place.district} · ${place.category} · ${risk.label}</p>
-                    </div>
-                `;
-            }).join('');
+            userArea.innerHTML = `<button class="login-btn" onclick="openAuth()">Giriş</button>`;
         }
-        document.getElementById('myPlacesModal').classList.add('open');
     }
-    function closeMyPlaces() { document.getElementById('myPlacesModal').classList.remove('open'); }
 
-    // Add location
-    function closeAddModal() { document.getElementById('addModal').classList.remove('open'); }
+    // Profile
+    function openProfile() {
+        if (!currentUser) return;
+        document.getElementById('profileName').textContent = currentUser;
+        document.getElementById('profileUsername').value = currentUser;
+        if (userAvatar) {
+            document.getElementById('avatarPreview').src = userAvatar;
+            document.getElementById('avatarPreview').style.display = 'block';
+            document.getElementById('avatarFallback').style.display = 'none';
+        } else {
+            document.getElementById('avatarPreview').style.display = 'none';
+            document.getElementById('avatarFallback').textContent = currentUser.charAt(0).toUpperCase();
+            document.getElementById('avatarFallback').style.display = 'block';
+        }
+        document.getElementById('profileSheet').classList.add('open');
+    }
+    function closeProfile() { document.getElementById('profileSheet').classList.remove('open'); }
 
+    function handleAvatarUpload(event) {
+        const file = event.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = e => {
+                userAvatar = e.target.result;
+                localStorage.setItem('trurbex_avatar', userAvatar);
+                document.getElementById('avatarPreview').src = userAvatar;
+                document.getElementById('avatarPreview').style.display = 'block';
+                document.getElementById('avatarFallback').style.display = 'none';
+                updateUI();
+            };
+            reader.readAsDataURL(file);
+        }
+    }
+
+    function saveProfile() {
+        const newName = document.getElementById('profileUsername').value.trim();
+        if (newName) {
+            currentUser = newName;
+            localStorage.setItem('trurbex_user', newName);
+            document.getElementById('profileName').textContent = newName;
+            updateUI();
+            showToast('✅ Profil güncellendi', 'success');
+        }
+        closeProfile();
+    }
+
+    // Step form
+    let currentStep = 1;
+    const totalSteps = 6;
+    function updateSteps() {
+        document.querySelectorAll('.step-dot').forEach((dot, index) => {
+            if (index + 1 < currentStep) dot.classList.add('completed');
+            else if (index + 1 === currentStep) dot.classList.add('active');
+            else dot.classList.remove('active', 'completed');
+        });
+        document.querySelectorAll('.step-content').forEach((content, index) => {
+            content.classList.toggle('active', index + 1 === currentStep);
+        });
+        // Update summary if on step 6
+        if (currentStep === 6) {
+            const summary = document.getElementById('summary');
+            summary.innerHTML = `
+                <div style="background:var(--bg);border-radius:10px;padding:12px;">
+                    <p><strong>Yer:</strong> ${document.getElementById('locName').value || '-'}</p>
+                    <p><strong>İlçe:</strong> ${document.getElementById('locDistrict').value || '-'}</p>
+                    <p><strong>Kategori:</strong> ${document.getElementById('locCategory').value}</p>
+                    <p><strong>Risk:</strong> ${riskConfig[document.getElementById('locRisk').value]?.label || '-'}</p>
+                    <p><strong>Erişim:</strong> ${document.getElementById('locAccess').value}</p>
+                    <p><strong>Yapı:</strong> ${document.getElementById('locStructure').value}</p>
+                    <p><strong>Açıklama:</strong> ${document.getElementById('locDesc').value || '-'}</p>
+                    <p><strong>Güvenlik:</strong> ${document.getElementById('locSafety').value || '-'}</p>
+                    <p><strong>İnşa Yılı:</strong> ${document.getElementById('locYear').value || '-'}</p>
+                    <p><strong>Koordinatlar:</strong> ${document.getElementById('locLat').value}, ${document.getElementById('locLng').value}</p>
+                </div>
+            `;
+        }
+    }
+    function nextStep(current) {
+        if (current < totalSteps) {
+            currentStep = current + 1;
+            updateSteps();
+        }
+    }
+    function prevStep(current) {
+        if (current > 1) {
+            currentStep = current - 1;
+            updateSteps();
+        }
+    }
+    // Make step functions globally accessible for inline onclick
+    window.nextStep = nextStep;
+    window.prevStep = prevStep;
+
+    // Submit location
     async function submitLocation() {
-        if (!currentUser) { openAuth(); showToast('⚠️ Giriş yapmalısınız.', 'error'); return; }
+        if (!currentUser) { openAuth(); showToast('⚠️ Giriş yapın', 'error'); return; }
         const name = document.getElementById('locName').value.trim();
         const district = document.getElementById('locDistrict').value.trim();
         const category = document.getElementById('locCategory').value;
@@ -1004,15 +1403,14 @@
         const lng = parseFloat(document.getElementById('locLng').value);
 
         if (!name || !district || !desc || !lat || !lng) {
-            showToast('⚠️ Zorunlu alanları doldurun.', 'error');
+            showToast('⚠️ Zorunlu alanları doldurun', 'error');
             return;
         }
 
         const newPlace = {
             id: Date.now(),
             name, district, category, risk, desc, access, safety,
-            structure, year, photo, video,
-            lat, lng,
+            structure, year, photo, video, lat, lng,
             status: 'pending',
             submittedBy: currentUser,
             submittedAt: new Date().toISOString()
@@ -1021,15 +1419,11 @@
         pendingLocations.push(newPlace);
         localStorage.setItem('trurbex_pending', JSON.stringify(pendingLocations));
 
-        // Discord webhook gönderimi
         try {
             await sendToDiscord(newPlace);
-            showToast('📤 Yer önerisi Discord\'a gönderildi! Onay bekliyor.', 'success');
+            showToast('📤 Yer önerisi Discord\'a gönderildi!', 'success');
         } catch (error) {
             console.error('Discord webhook error:', error);
-            // Alternatif: kopyalama özelliği
-            showToast('⚠️ Discord\'a gönderilemedi (CORS). Bilgileri kopyalayabilirsiniz.', 'error');
-            // Bilgileri kopyalamak için otomatik kopyalama
             const text = formatForDiscord(newPlace);
             navigator.clipboard.writeText(text).then(() => {
                 showToast('📋 Discord mesajı panoya kopyalandı!', 'info');
@@ -1037,8 +1431,10 @@
         }
 
         closeAddModal();
-        // Form temizle
+        // Reset form
         ['locName','locDistrict','locDesc','locSafety','locYear','locPhoto','locVideo'].forEach(id => document.getElementById(id).value = '');
+        currentStep = 1;
+        updateSteps();
     }
 
     function formatForDiscord(place) {
@@ -1082,13 +1478,8 @@
             footer: { text: 'TRURBEX - Yer Önerisi' }
         };
         if (place.photo) embed.image = { url: place.photo };
-
-        const payload = {
-            content: `📥 Yeni yer önerisi: **${place.name}** (${currentUser} tarafından)`,
-            embeds: [embed]
-        };
-
-        const response = await fetch(DISCORD_WEBHOOK_URL, {
+        const payload = { content: `📥 Yeni yer önerisi: **${place.name}** (${currentUser} tarafından)`, embeds: [embed] };
+        const response = await fetch(DISCORD_WEBHOOK, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
@@ -1101,19 +1492,20 @@
         const toast = document.getElementById('toast');
         document.getElementById('toastIcon').textContent = type === 'success' ? '✅' : type === 'error' ? '⚠️' : 'ℹ️';
         document.getElementById('toastMessage').textContent = message;
-        toast.className = `toast toast-${type}`;
         toast.classList.add('show');
         clearTimeout(toast._timeout);
-        toast._timeout = setTimeout(() => toast.classList.remove('show'), 4000);
+        toast._timeout = setTimeout(() => toast.classList.remove('show'), 3000);
     }
 
-    // Modal backdrop kapatma
-    document.querySelectorAll('.modal').forEach(modal => {
-        modal.addEventListener('click', e => { if (e.target === modal) modal.classList.remove('open'); });
+    // Modal close on backdrop
+    document.querySelectorAll('.sheet-overlay').forEach(overlay => {
+        overlay.addEventListener('click', e => {
+            if (e.target === overlay) overlay.classList.remove('open');
+        });
     });
     document.addEventListener('keydown', e => {
         if (e.key === 'Escape') {
-            document.querySelectorAll('.modal.open').forEach(m => m.classList.remove('open'));
+            document.querySelectorAll('.sheet-overlay.open').forEach(o => o.classList.remove('open'));
             document.getElementById('contextMenu').classList.remove('open');
         }
     });
